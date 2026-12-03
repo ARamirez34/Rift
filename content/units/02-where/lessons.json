@@ -1,0 +1,79 @@
+[
+  {
+    "id": "where-compare",
+    "unit": "where",
+    "title": "Filter rows with WHERE",
+    "body": [
+      "WHERE keeps only the rows where a condition is true. It goes right after FROM.",
+      "Compare with = , <> (not equal), > , < , >= , <=.",
+      "Text values go in 'single quotes'. Numbers don't."
+    ],
+    "example": {
+      "table": {
+        "name": "players",
+        "columns": ["summoner_name", "region", "level"],
+        "rows": [["Faker8", "KR", 612], ["TiltProof", "NA", 187], ["WardBot", "KR", 410]]
+      },
+      "sql": ["SELECT summoner_name", "FROM players", "WHERE region = 'KR';"],
+      "result": { "columns": ["summoner_name"], "rows": [["Faker8"], ["WardBot"]] }
+    },
+    "tip": "Many databases also accept != for not equal."
+  },
+  {
+    "id": "where-logic",
+    "unit": "where",
+    "title": "AND, OR, NOT",
+    "body": [
+      "AND: both conditions must be true. OR: at least one must be true. NOT flips a condition.",
+      "AND is evaluated before OR, so use parentheses when you mix them."
+    ],
+    "example": {
+      "table": {
+        "name": "champions",
+        "columns": ["name", "role", "difficulty"],
+        "rows": [["Ahri", "Mid", 2], ["Yasuo", "Mid", 3], ["Garen", "Top", 1], ["Lee Sin", "Jungle", 3]]
+      },
+      "sql": ["SELECT name", "FROM champions", "WHERE role = 'Mid'", "  AND difficulty = 3;"],
+      "result": { "columns": ["name"], "rows": [["Yasuo"]] }
+    },
+    "tip": "When in doubt, add parentheses. They cost nothing and make the intent obvious."
+  },
+  {
+    "id": "where-in-between",
+    "unit": "where",
+    "title": "IN & BETWEEN",
+    "body": [
+      "IN checks a value against a list: region IN ('NA', 'EUW') is short for two ORs.",
+      "BETWEEN a AND b checks a range, and both ends are included."
+    ],
+    "example": {
+      "table": {
+        "name": "matches",
+        "columns": ["match_id", "duration_min"],
+        "rows": [[101, 31], [102, 24], [103, 38], [105, 19]]
+      },
+      "sql": ["SELECT match_id", "FROM matches", "WHERE duration_min BETWEEN 20 AND 35;"],
+      "result": { "columns": ["match_id"], "rows": [[101], [102]] }
+    },
+    "tip": "NOT IN and NOT BETWEEN work too."
+  },
+  {
+    "id": "where-like-null",
+    "unit": "where",
+    "title": "LIKE patterns & NULL",
+    "body": [
+      "LIKE matches text patterns: % means any number of characters and _ means exactly one. 'J%' matches anything starting with J.",
+      "NULL means a value is missing or unknown. = NULL never matches, so write IS NULL or IS NOT NULL."
+    ],
+    "example": {
+      "table": {
+        "name": "players",
+        "columns": ["summoner_name", "main_role"],
+        "rows": [["Faker8", "Mid"], ["FlashOnD", null], ["JungleDiff", "Jungle"]]
+      },
+      "sql": ["SELECT summoner_name", "FROM players", "WHERE main_role IS NULL;"],
+      "result": { "columns": ["summoner_name"], "rows": [["FlashOnD"]] }
+    },
+    "tip": "Whether LIKE is case-sensitive depends on the database."
+  }
+]

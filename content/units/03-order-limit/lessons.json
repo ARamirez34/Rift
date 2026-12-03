@@ -1,0 +1,65 @@
+[
+  {
+    "id": "order-by",
+    "unit": "order-limit",
+    "title": "Sort with ORDER BY",
+    "body": [
+      "ORDER BY sorts the result. ASC (smallest first, A→Z) is the default, and DESC flips it.",
+      "Without ORDER BY the database may return rows in any order, so never rely on it."
+    ],
+    "example": {
+      "table": {
+        "name": "players",
+        "columns": ["summoner_name", "level"],
+        "rows": [["TiltProof", 187], ["Faker8", 612], ["ADCarry", 42]]
+      },
+      "sql": ["SELECT summoner_name, level", "FROM players", "ORDER BY level DESC;"],
+      "result": {
+        "columns": ["summoner_name", "level"],
+        "rows": [["Faker8", 612], ["TiltProof", 187], ["ADCarry", 42]]
+      }
+    },
+    "tip": "ORDER BY comes after WHERE."
+  },
+  {
+    "id": "order-multi",
+    "unit": "order-limit",
+    "title": "Tie-breakers",
+    "body": [
+      "List several columns to break ties: ORDER BY role, name sorts by role first, then by name within each role.",
+      "Each column gets its own direction: ORDER BY level DESC, name ASC."
+    ],
+    "example": {
+      "table": {
+        "name": "champions",
+        "columns": ["name", "role"],
+        "rows": [["Lux", "Mid"], ["Garen", "Top"], ["Ahri", "Mid"], ["Darius", "Top"]]
+      },
+      "sql": ["SELECT role, name", "FROM champions", "ORDER BY role, name;"],
+      "result": {
+        "columns": ["role", "name"],
+        "rows": [["Mid", "Ahri"], ["Mid", "Lux"], ["Top", "Darius"], ["Top", "Garen"]]
+      }
+    },
+    "tip": "DESC only applies to the column right before it."
+  },
+  {
+    "id": "limit",
+    "unit": "order-limit",
+    "title": "LIMIT & top-N",
+    "body": [
+      "LIMIT n keeps only the first n rows. Paired with ORDER BY, it answers \"top 3\" questions.",
+      "Clause order matters: SELECT → FROM → WHERE → ORDER BY → LIMIT."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": ["player", "kills"],
+        "rows": [["Faker8", 9], ["JungleDiff", 4], ["TiltProof", 1], ["WardBot", 7]]
+      },
+      "sql": ["SELECT player, kills", "FROM match_stats", "ORDER BY kills DESC", "LIMIT 2;"],
+      "result": { "columns": ["player", "kills"], "rows": [["Faker8", 9], ["WardBot", 7]] }
+    },
+    "tip": "SQL Server spells it TOP and some databases use FETCH FIRST n ROWS. It's the same idea."
+  }
+]

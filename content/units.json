@@ -1,0 +1,14 @@
+[
+  { "id": "select", "order": 1, "title": "SELECT & FROM", "subtitle": "Pick columns from a table", "icon": "🗡️",
+    "concepts": ["select-basics", "select-alias", "select-distinct"] },
+  { "id": "where", "order": 2, "title": "WHERE", "subtitle": "Filter rows", "icon": "🎯",
+    "concepts": ["where-compare", "where-logic", "where-in-between", "where-like-null"] },
+  { "id": "order-limit", "order": 3, "title": "ORDER BY & LIMIT", "subtitle": "Sort and take the top N", "icon": "🏆",
+    "concepts": ["order-by", "order-multi", "limit"] },
+  { "id": "aggregates", "order": 4, "title": "Aggregates", "subtitle": "COUNT, SUM, AVG, MIN, MAX", "icon": "🧮", "concepts": [], "comingSoon": true },
+  { "id": "group-by", "order": 5, "title": "GROUP BY & HAVING", "subtitle": "Stats per group", "icon": "🧩", "concepts": [], "comingSoon": true },
+  { "id": "joins", "order": 6, "title": "JOINs", "subtitle": "Combine tables", "icon": "🔗", "concepts": [], "comingSoon": true },
+  { "id": "subqueries", "order": 7, "title": "Subqueries", "subtitle": "Queries inside queries", "icon": "🪆", "concepts": [], "comingSoon": true },
+  { "id": "ctes", "order": 8, "title": "CTEs", "subtitle": "WITH: name your steps", "icon": "🧱", "concepts": [], "comingSoon": true },
+  { "id": "window", "order": 9, "title": "Window functions", "subtitle": "Rank, running totals", "icon": "🪟", "concepts": [], "comingSoon": true }
+]

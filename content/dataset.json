@@ -1,0 +1,73 @@
+{
+  "description": "The Rift dataset: a tiny ranked-ladder database used throughout the course.",
+  "tables": [
+    {
+      "name": "players",
+      "about": "One row per account",
+      "columns": ["player_id", "summoner_name", "region", "rank_tier", "level", "main_role"],
+      "rows": [
+        [1, "Faker8", "KR", "Challenger", 612, "Mid"],
+        [2, "TiltProof", "NA", "Gold", 187, "ADC"],
+        [3, "JungleDiff", "EUW", "Diamond", 344, "Jungle"],
+        [4, "MidOrFeed", "NA", "Silver", 96, "Mid"],
+        [5, "BaronThief", "EUW", "Platinum", 255, "Jungle"],
+        [6, "WardBot", "KR", "Master", 410, "Support"],
+        [7, "ADCarry", "NA", "Iron", 42, "ADC"],
+        [8, "FlashOnD", "EUW", "Bronze", 73, null]
+      ]
+    },
+    {
+      "name": "champions",
+      "about": "One row per champion",
+      "columns": ["champion_id", "name", "role", "difficulty", "release_year"],
+      "rows": [
+        [1, "Ahri", "Mid", 2, 2011],
+        [2, "Garen", "Top", 1, 2010],
+        [3, "Jinx", "ADC", 2, 2013],
+        [4, "Lee Sin", "Jungle", 3, 2011],
+        [5, "Thresh", "Support", 3, 2013],
+        [6, "Yasuo", "Mid", 3, 2013],
+        [7, "Lux", "Mid", 1, 2010],
+        [8, "Darius", "Top", 2, 2012],
+        [9, "Ekko", "Jungle", 3, 2015],
+        [10, "Leona", "Support", 1, 2011]
+      ]
+    },
+    {
+      "name": "matches",
+      "about": "One row per game",
+      "columns": ["match_id", "played_at", "duration_min", "mode"],
+      "rows": [
+        [101, "2026-11-01", 31, "Ranked"],
+        [102, "2026-11-01", 24, "Ranked"],
+        [103, "2026-11-02", 38, "ARAM"],
+        [104, "2026-11-03", 27, "Ranked"],
+        [105, "2026-11-03", 19, "ARAM"],
+        [106, "2026-11-04", 42, "Ranked"]
+      ]
+    },
+    {
+      "name": "match_stats",
+      "about": "One row per player per game",
+      "columns": ["match_id", "player_id", "champion_id", "kills", "deaths", "assists", "win"],
+      "rows": [
+        [101, 1, 1, 9, 2, 7, 1],
+        [101, 2, 3, 3, 6, 4, 0],
+        [101, 3, 4, 5, 3, 11, 1],
+        [102, 4, 7, 1, 8, 5, 0],
+        [102, 6, 5, 0, 2, 17, 1],
+        [102, 7, 3, 7, 4, 3, 1],
+        [103, 5, 9, 12, 5, 9, 1],
+        [103, 8, 2, 4, 9, 6, 0],
+        [104, 1, 6, 14, 3, 5, 1],
+        [104, 2, 3, 2, 7, 3, 0],
+        [105, 3, 4, 6, 6, 8, 0],
+        [105, 6, 10, 1, 4, 14, 1],
+        [106, 5, 8, 8, 6, 4, 0],
+        [106, 1, 1, 11, 1, 9, 1],
+        [106, 4, 6, 3, 10, 2, 0],
+        [106, 7, 3, 9, 5, 6, 1]
+      ]
+    }
+  ]
+}

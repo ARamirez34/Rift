@@ -1,0 +1,171 @@
+[
+  {
+    "id": "select-01",
+    "concept": "select-basics",
+    "type": "mcq",
+    "difficulty": 1,
+    "prompt": "Which keyword chooses the columns that appear in the result?",
+    "choices": [{ "text": "SELECT" }, { "text": "FROM" }, { "text": "WHERE" }, { "text": "TABLE" }],
+    "answer": 0,
+    "explanation": "SELECT lists the columns you want. FROM names the table they come from."
+  },
+  {
+    "id": "select-02",
+    "concept": "select-basics",
+    "type": "mcq",
+    "difficulty": 1,
+    "prompt": "Which query returns every champion's name and role?",
+    "choices": [
+      { "sql": ["SELECT name, role", "FROM champions;"] },
+      { "sql": ["SELECT champions", "FROM name, role;"] },
+      { "sql": ["FROM champions", "SELECT name, role;"] }
+    ],
+    "answer": 0,
+    "expect": { "columns": ["name", "role"], "rows": [["Ahri", "Mid"], ["Garen", "Top"], ["Jinx", "ADC"], ["Lee Sin", "Jungle"], ["Thresh", "Support"], ["Yasuo", "Mid"], ["Lux", "Mid"], ["Darius", "Top"], ["Ekko", "Jungle"], ["Leona", "Support"]] },
+    "explanation": "Columns go after SELECT, the table goes after FROM, and SELECT always comes first."
+  },
+  {
+    "id": "select-03",
+    "concept": "select-basics",
+    "type": "predict",
+    "difficulty": 1,
+    "prompt": "What does this query return?",
+    "tables": [
+      {
+        "name": "players",
+        "columns": ["summoner_name", "region", "level"],
+        "rows": [["Faker8", "KR", 612], ["TiltProof", "NA", 187], ["JungleDiff", "EUW", 344]]
+      }
+    ],
+    "sql": ["SELECT region", "FROM players;"],
+    "choices": [
+      { "result": { "columns": ["region"], "rows": [["KR"], ["NA"], ["EUW"]] } },
+      { "result": { "columns": ["summoner_name", "region"], "rows": [["Faker8", "KR"], ["TiltProof", "NA"], ["JungleDiff", "EUW"]] } },
+      { "result": { "columns": ["region"], "rows": [["KR"]] } }
+    ],
+    "answer": 0,
+    "explanation": "Only the region column is selected, and with no filter every row comes back."
+  },
+  {
+    "id": "select-04",
+    "concept": "select-basics",
+    "type": "bug",
+    "difficulty": 1,
+    "prompt": "Which line breaks this query?",
+    "sql": ["SELECT name, role", "FORM champions;"],
+    "answer": 1,
+    "fix": "FROM champions;",
+    "explanation": "A typo: FORM should be FROM. SQL can't guess what you meant."
+  },
+  {
+    "id": "select-05",
+    "concept": "select-basics",
+    "type": "mcq",
+    "difficulty": 1,
+    "prompt": "What does SELECT * FROM matches; return?",
+    "choices": [
+      { "text": "Every column and every row of matches" },
+      { "text": "Only the first column of matches" },
+      { "text": "The number of rows in matches" },
+      { "text": "Only the first row of matches" }
+    ],
+    "answer": 0,
+    "explanation": "* means \"all columns\". With no WHERE or LIMIT you get every row too."
+  },
+  {
+    "id": "select-06",
+    "concept": "select-basics",
+    "type": "bug",
+    "difficulty": 2,
+    "prompt": "Which line breaks this query?",
+    "sql": ["SELECT name, role,", "FROM champions;"],
+    "answer": 0,
+    "fix": "SELECT name, role",
+    "explanation": "A comma after the last column makes SQL expect another column, but it finds FROM instead. This trailing comma is a classic mistake."
+  },
+  {
+    "id": "select-07",
+    "concept": "select-alias",
+    "type": "predict",
+    "difficulty": 2,
+    "prompt": "What does this query return?",
+    "tables": [
+      {
+        "name": "match_stats",
+        "columns": ["player", "kills", "deaths"],
+        "rows": [["Faker8", 9, 2], ["TiltProof", 3, 6], ["WardBot", 0, 2]]
+      }
+    ],
+    "sql": ["SELECT player,", "  kills - deaths AS diff", "FROM match_stats;"],
+    "choices": [
+      { "result": { "columns": ["player", "diff"], "rows": [["Faker8", 7], ["TiltProof", -3], ["WardBot", -2]] } },
+      { "result": { "columns": ["player", "kills", "deaths"], "rows": [["Faker8", 9, 2], ["TiltProof", 3, 6], ["WardBot", 0, 2]] } },
+      { "result": { "columns": ["player", "diff"], "rows": [["Faker8", 11], ["TiltProof", 9], ["WardBot", 2]] } }
+    ],
+    "answer": 0,
+    "explanation": "Each row computes kills − deaths, and AS names that new column diff."
+  },
+  {
+    "id": "select-08",
+    "concept": "select-alias",
+    "type": "mcq",
+    "difficulty": 1,
+    "prompt": "In SELECT kills AS k FROM match_stats; what does AS do?",
+    "choices": [
+      { "text": "Names the column k in the result" },
+      { "text": "Renames the column in the table permanently" },
+      { "text": "Keeps only rows where kills = k" },
+      { "text": "Creates a new table called k" }
+    ],
+    "answer": 0,
+    "explanation": "AS is an alias for the output only. The stored table keeps its real column name."
+  },
+  {
+    "id": "select-09",
+    "concept": "select-distinct",
+    "type": "predict",
+    "difficulty": 1,
+    "prompt": "What does this query return?",
+    "tables": [
+      {
+        "name": "players",
+        "columns": ["summoner_name", "region"],
+        "rows": [["Faker8", "KR"], ["TiltProof", "NA"], ["MidOrFeed", "NA"], ["JungleDiff", "EUW"], ["WardBot", "KR"]]
+      }
+    ],
+    "sql": ["SELECT DISTINCT region", "FROM players;"],
+    "choices": [
+      { "result": { "columns": ["region"], "rows": [["KR"], ["NA"], ["EUW"]] } },
+      { "result": { "columns": ["region"], "rows": [["KR"], ["NA"], ["NA"], ["EUW"], ["KR"]] } },
+      { "result": { "columns": ["region"], "rows": [["EUW"]] } }
+    ],
+    "answer": 0,
+    "explanation": "DISTINCT keeps one copy of each value: KR, NA and EUW."
+  },
+  {
+    "id": "select-10",
+    "concept": "select-distinct",
+    "type": "mcq",
+    "difficulty": 2,
+    "prompt": "You want each champion role listed once. Which query?",
+    "choices": [
+      { "sql": ["SELECT DISTINCT role", "FROM champions;"] },
+      { "sql": ["SELECT role DISTINCT", "FROM champions;"] },
+      { "sql": ["SELECT role", "FROM DISTINCT champions;"] }
+    ],
+    "answer": 0,
+    "expect": { "columns": ["role"], "rows": [["Mid"], ["Top"], ["ADC"], ["Jungle"], ["Support"]] },
+    "explanation": "DISTINCT goes right after SELECT and applies to the selected columns."
+  },
+  {
+    "id": "select-11",
+    "concept": "select-alias",
+    "type": "bug",
+    "difficulty": 2,
+    "prompt": "Which line breaks this query?",
+    "sql": ["SELECT player_id", "  kills + assists AS takedowns", "FROM match_stats;"],
+    "answer": 0,
+    "fix": "SELECT player_id,",
+    "explanation": "Columns must be separated by commas. Without one after player_id, SQL gets confused at the next line."
+  }
+]

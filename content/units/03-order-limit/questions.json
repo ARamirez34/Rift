@@ -1,0 +1,202 @@
+[
+  {
+    "id": "order-01",
+    "concept": "order-by",
+    "type": "mcq",
+    "difficulty": 1,
+    "prompt": "What's the default direction of ORDER BY?",
+    "choices": [
+      { "text": "ASC: smallest first (A→Z, 1→9)" },
+      { "text": "DESC: largest first" },
+      { "text": "Random" },
+      { "text": "The order rows were inserted" }
+    ],
+    "answer": 0,
+    "explanation": "If you don't write ASC or DESC, ORDER BY sorts ascending."
+  },
+  {
+    "id": "order-02",
+    "concept": "order-by",
+    "type": "predict",
+    "difficulty": 1,
+    "prompt": "What does this query return?",
+    "tables": [
+      {
+        "name": "champions",
+        "columns": ["name", "release_year"],
+        "rows": [["Ekko", 2015], ["Garen", 2010], ["Jinx", 2013]]
+      }
+    ],
+    "sql": ["SELECT name", "FROM champions", "ORDER BY release_year;"],
+    "choices": [
+      { "result": { "columns": ["name"], "rows": [["Garen"], ["Jinx"], ["Ekko"]] } },
+      { "result": { "columns": ["name"], "rows": [["Ekko"], ["Jinx"], ["Garen"]] } },
+      { "result": { "columns": ["name"], "rows": [["Ekko"], ["Garen"], ["Jinx"]] } }
+    ],
+    "answer": 0,
+    "explanation": "Ascending by year: 2010 (Garen), 2013 (Jinx), 2015 (Ekko). You can sort by a column you don't select."
+  },
+  {
+    "id": "order-03",
+    "concept": "order-by",
+    "type": "predict",
+    "difficulty": 2,
+    "prompt": "What does this query return?",
+    "tables": [
+      { "name": "players", "columns": ["summoner_name"], "rows": [["WardBot"], ["ADCarry"], ["Faker8"]] }
+    ],
+    "sql": ["SELECT summoner_name", "FROM players", "ORDER BY summoner_name DESC;"],
+    "choices": [
+      { "result": { "columns": ["summoner_name"], "rows": [["WardBot"], ["Faker8"], ["ADCarry"]] } },
+      { "result": { "columns": ["summoner_name"], "rows": [["ADCarry"], ["Faker8"], ["WardBot"]] } },
+      { "result": { "columns": ["summoner_name"], "rows": [["WardBot"], ["ADCarry"], ["Faker8"]] } }
+    ],
+    "answer": 0,
+    "explanation": "DESC on text sorts Z→A: W, then F, then A."
+  },
+  {
+    "id": "order-04",
+    "concept": "order-by",
+    "type": "bug",
+    "difficulty": 1,
+    "prompt": "Which line breaks this query?",
+    "sql": ["SELECT name, difficulty", "FROM champions", "ORDER difficulty DESC", "LIMIT 3;"],
+    "answer": 2,
+    "fix": "ORDER BY difficulty DESC",
+    "explanation": "It's always the two words ORDER BY, never ORDER on its own."
+  },
+  {
+    "id": "order-05",
+    "concept": "order-multi",
+    "type": "mcq",
+    "difficulty": 1,
+    "prompt": "What does ORDER BY role, name do?",
+    "choices": [
+      { "text": "Sorts by role, then by name within the same role" },
+      { "text": "Sorts by name, then by role" },
+      { "text": "Sorts each column separately" },
+      { "text": "Error: only one column is allowed" }
+    ],
+    "answer": 0,
+    "explanation": "The first column is the main sort. Later columns only break ties."
+  },
+  {
+    "id": "order-06",
+    "concept": "order-multi",
+    "type": "predict",
+    "difficulty": 3,
+    "prompt": "What does this query return?",
+    "tables": [
+      {
+        "name": "players",
+        "columns": ["summoner_name", "region", "level"],
+        "rows": [["TiltProof", "NA", 500], ["Faker8", "KR", 612], ["ADCarry", "NA", 42], ["WardBot", "KR", 410]]
+      }
+    ],
+    "sql": ["SELECT summoner_name", "FROM players", "ORDER BY region, level DESC;"],
+    "choices": [
+      { "result": { "columns": ["summoner_name"], "rows": [["Faker8"], ["WardBot"], ["TiltProof"], ["ADCarry"]] } },
+      { "result": { "columns": ["summoner_name"], "rows": [["Faker8"], ["TiltProof"], ["WardBot"], ["ADCarry"]] } },
+      { "result": { "columns": ["summoner_name"], "rows": [["WardBot"], ["Faker8"], ["ADCarry"], ["TiltProof"]] } }
+    ],
+    "answer": 0,
+    "explanation": "Region first (KR before NA), then highest level first within each region. DESC only applies to level."
+  },
+  {
+    "id": "order-07",
+    "concept": "limit",
+    "type": "predict",
+    "difficulty": 2,
+    "prompt": "What does this query return?",
+    "tables": [
+      {
+        "name": "match_stats",
+        "columns": ["player", "kills"],
+        "rows": [["Faker8", 9], ["JungleDiff", 4], ["TiltProof", 1], ["WardBot", 7], ["BaronThief", 12]]
+      }
+    ],
+    "sql": ["SELECT player", "FROM match_stats", "ORDER BY kills DESC", "LIMIT 3;"],
+    "choices": [
+      { "result": { "columns": ["player"], "rows": [["BaronThief"], ["Faker8"], ["WardBot"]] } },
+      { "result": { "columns": ["player"], "rows": [["Faker8"], ["JungleDiff"], ["TiltProof"]] } },
+      { "result": { "columns": ["player"], "rows": [["TiltProof"], ["JungleDiff"], ["WardBot"]] } }
+    ],
+    "answer": 0,
+    "explanation": "Sort by kills from high to low (12, 9, 7, …), then keep the first 3 rows."
+  },
+  {
+    "id": "order-08",
+    "concept": "limit",
+    "type": "mcq",
+    "difficulty": 1,
+    "prompt": "What's the correct order of clauses?",
+    "choices": [
+      { "text": "SELECT → FROM → WHERE → ORDER BY → LIMIT" },
+      { "text": "SELECT → WHERE → FROM → ORDER BY → LIMIT" },
+      { "text": "SELECT → FROM → ORDER BY → WHERE → LIMIT" },
+      { "text": "SELECT → FROM → LIMIT → WHERE → ORDER BY" }
+    ],
+    "answer": 0,
+    "explanation": "Choose columns, from a table, filter rows, sort them, then cut the list."
+  },
+  {
+    "id": "order-09",
+    "concept": "limit",
+    "type": "bug",
+    "bugKind": "logic",
+    "difficulty": 2,
+    "prompt": "This should return the 3 LONGEST matches. Which line is wrong?",
+    "sql": ["SELECT match_id, duration_min", "FROM matches", "ORDER BY duration_min", "LIMIT 3;"],
+    "answer": 2,
+    "fix": "ORDER BY duration_min DESC",
+    "explanation": "Without DESC the sort is ascending, so LIMIT 3 grabs the 3 shortest matches."
+  },
+  {
+    "id": "order-10",
+    "concept": "limit",
+    "type": "mcq",
+    "difficulty": 2,
+    "prompt": "Which query returns the 2 highest-level players?",
+    "choices": [
+      { "sql": ["SELECT summoner_name", "FROM players", "ORDER BY level DESC", "LIMIT 2;"] },
+      { "sql": ["SELECT summoner_name", "FROM players", "ORDER BY level", "LIMIT 2;"] },
+      { "sql": ["SELECT summoner_name", "FROM players", "LIMIT 2;"] }
+    ],
+    "answer": 0,
+    "expect": { "columns": ["summoner_name"], "rows": [["Faker8"], ["WardBot"]] },
+    "explanation": "\"Top N\" = ORDER BY … DESC, then LIMIT N. Without ORDER BY, LIMIT just takes whichever rows come first."
+  },
+  {
+    "id": "order-11",
+    "concept": "limit",
+    "type": "predict",
+    "difficulty": 3,
+    "prompt": "WHERE, ORDER BY and LIMIT together. What comes back?",
+    "tables": [
+      {
+        "name": "champions",
+        "columns": ["name", "role", "difficulty"],
+        "rows": [["Ahri", "Mid", 2], ["Yasuo", "Mid", 3], ["Lux", "Mid", 1], ["Garen", "Top", 1]]
+      }
+    ],
+    "sql": ["SELECT name", "FROM champions", "WHERE role = 'Mid'", "ORDER BY difficulty", "LIMIT 2;"],
+    "choices": [
+      { "result": { "columns": ["name"], "rows": [["Lux"], ["Ahri"]] } },
+      { "result": { "columns": ["name"], "rows": [["Lux"], ["Garen"]] } },
+      { "result": { "columns": ["name"], "rows": [["Yasuo"], ["Ahri"]] } }
+    ],
+    "answer": 0,
+    "explanation": "Filter to the three Mids, sort by difficulty from easiest up, then keep 2: Lux (1) and Ahri (2)."
+  },
+  {
+    "id": "order-12",
+    "concept": "order-by",
+    "type": "bug",
+    "difficulty": 1,
+    "prompt": "Which line breaks this query?",
+    "sql": ["SELECT name, release_year", "FROM champions", "ORDER BY release_year DECS;"],
+    "answer": 2,
+    "fix": "ORDER BY release_year DESC;",
+    "explanation": "A typo: the keyword is DESC (short for descending)."
+  }
+]

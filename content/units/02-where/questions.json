@@ -1,0 +1,211 @@
+[
+  {
+    "id": "where-01",
+    "concept": "where-compare",
+    "type": "mcq",
+    "difficulty": 1,
+    "prompt": "Which line keeps only players from NA?",
+    "choices": [
+      { "sql": ["WHERE region = 'NA'"] },
+      { "sql": ["WHERE region = NA"] },
+      { "sql": ["IF region = 'NA'"] },
+      { "sql": ["FILTER region = 'NA'"] }
+    ],
+    "answer": 0,
+    "explanation": "Filters use WHERE, and text values need single quotes. Without them, SQL thinks NA is a column name."
+  },
+  {
+    "id": "where-02",
+    "concept": "where-compare",
+    "type": "predict",
+    "difficulty": 1,
+    "prompt": "What does this query return?",
+    "tables": [
+      {
+        "name": "players",
+        "columns": ["summoner_name", "level"],
+        "rows": [["Faker8", 612], ["TiltProof", 187], ["JungleDiff", 344], ["ADCarry", 42]]
+      }
+    ],
+    "sql": ["SELECT summoner_name", "FROM players", "WHERE level >= 344;"],
+    "choices": [
+      { "result": { "columns": ["summoner_name"], "rows": [["Faker8"], ["JungleDiff"]] } },
+      { "result": { "columns": ["summoner_name"], "rows": [["Faker8"]] } },
+      { "result": { "columns": ["summoner_name"], "rows": [["TiltProof"], ["ADCarry"]] } }
+    ],
+    "answer": 0,
+    "explanation": ">= means \"greater than or equal\", so 344 itself is included along with 612."
+  },
+  {
+    "id": "where-03",
+    "concept": "where-compare",
+    "type": "mcq",
+    "difficulty": 1,
+    "prompt": "Which operator means \"not equal\" in standard SQL?",
+    "choices": [{ "text": "<>" }, { "text": "><" }, { "text": "=!" }, { "text": "NOT=" }],
+    "answer": 0,
+    "explanation": "<> is standard \"not equal\". Most databases also accept !=."
+  },
+  {
+    "id": "where-04",
+    "concept": "where-compare",
+    "type": "bug",
+    "difficulty": 1,
+    "prompt": "Which line breaks this query?",
+    "sql": ["SELECT name", "FROM champions", "WHERE role = Mid;"],
+    "answer": 2,
+    "fix": "WHERE role = 'Mid';",
+    "explanation": "Mid without quotes is read as a column name, and there's no column called Mid. Text needs 'single quotes'."
+  },
+  {
+    "id": "where-05",
+    "concept": "where-logic",
+    "type": "predict",
+    "difficulty": 2,
+    "prompt": "What does this query return?",
+    "tables": [
+      {
+        "name": "champions",
+        "columns": ["name", "role", "difficulty"],
+        "rows": [["Ahri", "Mid", 2], ["Jinx", "ADC", 2], ["Lux", "Mid", 1], ["Thresh", "Support", 3]]
+      }
+    ],
+    "sql": ["SELECT name", "FROM champions", "WHERE role = 'Mid'", "   OR difficulty = 3;"],
+    "choices": [
+      { "result": { "columns": ["name"], "rows": [["Ahri"], ["Lux"], ["Thresh"]] } },
+      { "result": { "columns": ["name"], "rows": [["Ahri"], ["Lux"]] } },
+      { "result": { "columns": ["name"], "rows": [["Thresh"]] } }
+    ],
+    "answer": 0,
+    "explanation": "With OR, a row only needs one condition to be true: the two Mids, plus Thresh for difficulty 3."
+  },
+  {
+    "id": "where-06",
+    "concept": "where-logic",
+    "type": "mcq",
+    "difficulty": 2,
+    "prompt": "WHERE region = 'NA' AND region = 'KR' returns…",
+    "choices": [
+      { "text": "No rows, because one row can't have both values" },
+      { "text": "Players from NA or KR" },
+      { "text": "An error" },
+      { "text": "Every player" }
+    ],
+    "answer": 0,
+    "explanation": "AND needs both conditions true for the same row, which is impossible here. You'd want OR, or IN ('NA', 'KR')."
+  },
+  {
+    "id": "where-07",
+    "concept": "where-logic",
+    "type": "predict",
+    "difficulty": 3,
+    "prompt": "Careful: AND runs before OR. What does this return?",
+    "tables": [
+      {
+        "name": "match_stats",
+        "columns": ["player", "kills", "win"],
+        "rows": [["Faker8", 9, 1], ["TiltProof", 1, 0], ["MidOrFeed", 0, 0], ["JungleDiff", 4, 1]]
+      }
+    ],
+    "sql": ["SELECT player", "FROM match_stats", "WHERE win = 1", "   OR kills > 0 AND win = 0;"],
+    "choices": [
+      { "result": { "columns": ["player"], "rows": [["Faker8"], ["TiltProof"], ["JungleDiff"]] } },
+      { "result": { "columns": ["player"], "rows": [["TiltProof"]] } },
+      { "result": { "columns": ["player"], "rows": [["Faker8"], ["JungleDiff"]] } }
+    ],
+    "answer": 0,
+    "explanation": "It reads as win = 1 OR (kills > 0 AND win = 0): both winners, plus TiltProof who lost with a kill."
+  },
+  {
+    "id": "where-08",
+    "concept": "where-logic",
+    "type": "mcq",
+    "difficulty": 2,
+    "prompt": "Which query returns every champion that is NOT a Mid laner?",
+    "choices": [
+      { "sql": ["SELECT name FROM champions", "WHERE NOT role = 'Mid';"] },
+      { "sql": ["SELECT name FROM champions", "WHERE role NOT = 'Mid';"] },
+      { "sql": ["SELECT name FROM champions", "WHERE role = NOT 'Mid';"] }
+    ],
+    "answer": 0,
+    "expect": { "columns": ["name"], "rows": [["Garen"], ["Jinx"], ["Lee Sin"], ["Thresh"], ["Darius"], ["Ekko"], ["Leona"]] },
+    "explanation": "NOT goes in front of the whole condition. WHERE role <> 'Mid' works too."
+  },
+  {
+    "id": "where-09",
+    "concept": "where-in-between",
+    "type": "predict",
+    "difficulty": 1,
+    "prompt": "What does this query return?",
+    "tables": [
+      {
+        "name": "players",
+        "columns": ["summoner_name", "region"],
+        "rows": [["Faker8", "KR"], ["TiltProof", "NA"], ["JungleDiff", "EUW"], ["WardBot", "KR"], ["ADCarry", "NA"]]
+      }
+    ],
+    "sql": ["SELECT summoner_name", "FROM players", "WHERE region IN ('NA', 'EUW');"],
+    "choices": [
+      { "result": { "columns": ["summoner_name"], "rows": [["TiltProof"], ["JungleDiff"], ["ADCarry"]] } },
+      { "result": { "columns": ["summoner_name"], "rows": [["Faker8"], ["WardBot"]] } },
+      { "result": { "columns": ["summoner_name"], "rows": [["TiltProof"], ["ADCarry"]] } }
+    ],
+    "answer": 0,
+    "explanation": "IN matches any value in the list, so both NA players and the EUW player are kept."
+  },
+  {
+    "id": "where-10",
+    "concept": "where-in-between",
+    "type": "mcq",
+    "difficulty": 1,
+    "prompt": "Does WHERE duration_min BETWEEN 20 AND 30 include a 30-minute match?",
+    "choices": [
+      { "text": "Yes, both ends are included" },
+      { "text": "No, the end is excluded" },
+      { "text": "Only if it's exactly 20" },
+      { "text": "Only with ORDER BY" }
+    ],
+    "answer": 0,
+    "explanation": "BETWEEN is inclusive: it means >= 20 AND <= 30."
+  },
+  {
+    "id": "where-11",
+    "concept": "where-like-null",
+    "type": "predict",
+    "difficulty": 2,
+    "prompt": "What does this query return?",
+    "tables": [
+      { "name": "champions", "columns": ["name"], "rows": [["Jinx"], ["Garen"], ["Jax"], ["Lux"]] }
+    ],
+    "sql": ["SELECT name", "FROM champions", "WHERE name LIKE 'J%';"],
+    "choices": [
+      { "result": { "columns": ["name"], "rows": [["Jinx"], ["Jax"]] } },
+      { "result": { "columns": ["name"], "rows": [["Jinx"]] } },
+      { "result": { "columns": ["name"], "rows": [["Jinx"], ["Jax"], ["Lux"]] } }
+    ],
+    "answer": 0,
+    "explanation": "'J%' means \"starts with J, then anything\", so it matches Jinx and Jax."
+  },
+  {
+    "id": "where-12",
+    "concept": "where-like-null",
+    "type": "bug",
+    "bugKind": "logic",
+    "difficulty": 2,
+    "prompt": "This should find players with no main role, but it returns nothing. Which line is wrong?",
+    "sql": ["SELECT summoner_name", "FROM players", "WHERE main_role = NULL;"],
+    "answer": 2,
+    "fix": "WHERE main_role IS NULL;",
+    "explanation": "Nothing is ever \"equal\" to NULL, not even NULL itself. Use IS NULL."
+  },
+  {
+    "id": "where-13",
+    "concept": "where-like-null",
+    "type": "mcq",
+    "difficulty": 2,
+    "prompt": "Which LIKE pattern matches names exactly 3 characters long?",
+    "choices": [{ "text": "'___'" }, { "text": "'%%%'" }, { "text": "'3%'" }, { "text": "'_%_'" }],
+    "answer": 0,
+    "explanation": "Each _ matches exactly one character, so three underscores mean exactly three characters."
+  }
+]

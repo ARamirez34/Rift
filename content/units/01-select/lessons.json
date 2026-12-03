@@ -1,0 +1,66 @@
+[
+  {
+    "id": "select-basics",
+    "unit": "select",
+    "title": "SELECT & FROM",
+    "body": [
+      "Data lives in tables. Each row is one record and each column is one field.",
+      "SELECT picks the columns you want. FROM says which table to read. A semicolon ends the query.",
+      "SELECT * is shorthand for every column."
+    ],
+    "example": {
+      "table": {
+        "name": "champions",
+        "columns": ["name", "role", "difficulty"],
+        "rows": [["Ahri", "Mid", 2], ["Garen", "Top", 1], ["Jinx", "ADC", 2]]
+      },
+      "sql": ["SELECT name, role", "FROM champions;"],
+      "result": {
+        "columns": ["name", "role"],
+        "rows": [["Ahri", "Mid"], ["Garen", "Top"], ["Jinx", "ADC"]]
+      }
+    },
+    "tip": "Keywords aren't case-sensitive, but writing them in UPPERCASE makes queries easy to scan."
+  },
+  {
+    "id": "select-alias",
+    "unit": "select",
+    "title": "Calculate & rename with AS",
+    "body": [
+      "You can do math on columns right inside SELECT: + − * /.",
+      "AS gives a result column a new name. That's useful for calculated columns, which would otherwise get an ugly name."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": ["player", "kills", "assists"],
+        "rows": [["Faker8", 7, 9], ["TiltProof", 2, 4], ["JungleDiff", 5, 11]]
+      },
+      "sql": ["SELECT player,", "  kills + assists AS takedowns", "FROM match_stats;"],
+      "result": {
+        "columns": ["player", "takedowns"],
+        "rows": [["Faker8", 16], ["TiltProof", 6], ["JungleDiff", 16]]
+      }
+    },
+    "tip": "AS only renames the result. The table itself never changes."
+  },
+  {
+    "id": "select-distinct",
+    "unit": "select",
+    "title": "Remove duplicates with DISTINCT",
+    "body": [
+      "Columns often repeat values. SELECT DISTINCT drops duplicate rows from the result.",
+      "It looks at the whole selected row, so DISTINCT role, name keeps every different role + name pair."
+    ],
+    "example": {
+      "table": {
+        "name": "champions",
+        "columns": ["name", "role"],
+        "rows": [["Ahri", "Mid"], ["Lux", "Mid"], ["Garen", "Top"], ["Yasuo", "Mid"]]
+      },
+      "sql": ["SELECT DISTINCT role", "FROM champions;"],
+      "result": { "columns": ["role"], "rows": [["Mid"], ["Top"]] }
+    },
+    "tip": "DISTINCT goes right after SELECT, before the columns."
+  }
+]
