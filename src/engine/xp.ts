@@ -8,10 +8,12 @@ export const XP = {
   session: 10,
   perfect: 25,
   daily: 20,
+  /** Bonus for answers you typed yourself (write / fill). */
+  typed: 5,
 } as const;
 
 /** XP for one correct answer. `combo` counts this answer (1 = first in a row). */
-export function answerXp(combo: number, retry: boolean): number {
-  if (retry) return XP.retry;
-  return XP.correct + Math.min(XP.comboMax, XP.comboStep * Math.max(0, combo - 1));
+export function answerXp(combo: number, retry: boolean, typed = false): number {
+  if (retry) return XP.retry + (typed ? XP.typed : 0);
+  return XP.correct + Math.min(XP.comboMax, XP.comboStep * Math.max(0, combo - 1)) + (typed ? XP.typed : 0);
 }

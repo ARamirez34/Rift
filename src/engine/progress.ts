@@ -50,6 +50,8 @@ export interface Progress {
     correct: number;
     bestCombo: number;
     redemptionsFixed: number;
+    /** Correct answers you typed (write / fill). */
+    typedCorrect: number;
   };
   days: Record<Day, DayStats>;
   settings: { sound: boolean; haptics: boolean };
@@ -78,7 +80,7 @@ export function defaultProgress(firstUnit = 'select'): Progress {
     achievements: {},
     rewards: DEFAULT_REWARDS.map((r) => ({ ...r })),
     redemptions: [],
-    totals: { sessions: 0, perfectSessions: 0, answered: 0, correct: 0, bestCombo: 0, redemptionsFixed: 0 },
+    totals: { sessions: 0, perfectSessions: 0, answered: 0, correct: 0, bestCombo: 0, redemptionsFixed: 0, typedCorrect: 0 },
     days: {},
     settings: { sound: false, haptics: true },
     lastBackupAt: null,

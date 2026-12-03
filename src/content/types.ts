@@ -15,7 +15,11 @@ export interface Choice {
   result?: DataTable;
 }
 
-export type QuestionType = 'mcq' | 'predict' | 'bug';
+/** mcq/predict/bug are tap-to-answer; write/fill make you type SQL. */
+export type QuestionType = 'mcq' | 'predict' | 'bug' | 'write' | 'fill';
+
+export const TYPED: QuestionType[] = ['write', 'fill'];
+export const isTyped = (q: { type: QuestionType }) => q.type === 'write' || q.type === 'fill';
 
 export interface Question {
   id: string;
@@ -23,14 +27,20 @@ export interface Question {
   type: QuestionType;
   difficulty: 1 | 2 | 3;
   prompt: string;
-  /** Query shown with the question (predict, bug). One string per line. */
+  /** Query shown with the question (predict, bug, fill). One string per line. Fill: put ___ where the blank is. */
   sql?: string[];
-  /** Tiny tables the query runs against (predict). */
+  /** Tiny tables the query runs against (predict, write, fill). Omit to use the full dataset. */
   tables?: DataTable[];
   /** mcq / predict only. Bug questions use the lines of `sql` as choices. */
   choices?: Choice[];
-  /** Index of the correct choice, or of the broken line for bug questions. */
-  answer: number;
+  /** Index of the correct choice, or of the broken line for bug questions. Unused for write/fill. */
+  answer?: number;
+  /** write: a reference query. Any query giving the same result is accepted. */
+  solution?: string[];
+  /** fill: what goes in the blank (any input giving the same result is accepted). */
+  blank?: string;
+  /** write/fill: a nudge shown on request. */
+  hint?: string;
   /** Bug questions: the corrected line, shown after answering. */
   fix?: string;
   /** Bug questions: 'logic' = runs but gives the wrong answer (default: 'syntax' = errors). */

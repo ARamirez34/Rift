@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { content } from '../content';
-import type { Question } from '../content/types';
+import type { SqlJsStatic } from 'sql.js';
+import { isTyped, type Question } from '../content/types';
 import { LessonCard } from '../components/LessonCard';
 import { ResultTable } from '../components/ResultTable';
 import { Sheet } from '../components/Sheet';
 import { SqlBlock, type LineState } from '../components/SqlBlock';
+import { FillBlock, WriteBox } from '../components/TypedAnswer';
 import type { AnswerLog, SessionSummary } from '../engine/apply';
 import { toDay } from '../engine/date';
 import { buildSession, insertAfterMiss, itemsAfterMiss, type QueueItem } from '../engine/session';
 import { answerXp } from '../engine/xp';
+import { expectedResult, gradeTyped, type Grade } from '../lib/grade';
 import { haptic } from '../lib/haptics';
+import { loadSql } from '../lib/sqlEngine';
 import { sfx } from '../lib/sound';
 import { useProgress } from '../store/progress';
 
@@ -27,7 +31,18 @@ function shuffledOrder(n: number): number[] {
   return a;
 }
 
-const choiceCount = (q: Question) => (q.type === 'bug' ? (q.sql?.length ?? 0) : (q.choices?.length ?? 0));
+const choiceCount = (q: Question) => (isTyped(q) ? 0 : q.type === 'bug' ? (q.sql?.length ?? 0) : (q.choices?.length ?? 0));
+
+/** Typed answers get one free retry when the SQL doesn't run (typos happen on phones). */
+const FREE_SQL_ERRORS = 1;
+
+const TYPE_LABEL: Record<Question['type'], string> = {
+  mcq: 'Multiple choice',
+  predict: 'Predict the output',
+  bug: 'Spot the bug',
+  write: '⌨️ Write the query',
+  fill: '⌨️ Fill the blank',
+};
 
 interface Props {
   onExit: () => void;
@@ -47,6 +62,14 @@ export function Session({ onExit, onDone }: Props) {
   const [lastXp, setLastXp] = useState(0);
   const [added, setAdded] = useState(0);
   const [confirmQuit, setConfirmQuit] = useState(false);
+  // Typed questions
+  const [SQL, setSQL] = useState<SqlJsStatic | null>(null);
+  const [sqlFailed, setSqlFailed] = useState(false);
+  const [input, setInput] = useState('');
+  const [sqlError, setSqlError] = useState('');
+  const [errors, setErrors] = useState(0);
+  const [grade, setGrade] = useState<Grade | null>(null);
+  const [showHint, setShowHint] = useState(false);
   const log = useRef<AnswerLog[]>([]);
   const lessonsRead = useRef<string[]>([]);
   const best = useRef(0);
@@ -59,8 +82,19 @@ export function Session({ onExit, onDone }: Props) {
     () => (q ? (q.type === 'bug' ? Array.from({ length: choiceCount(q) }, (_, i) => i) : shuffledOrder(choiceCount(q))) : []),
     [item?.key],
   );
-  const correctIdx = q ? order.indexOf(q.answer) : -1;
-  const isCorrect = picked !== null && picked === correctIdx;
+  const correctIdx = q && q.answer !== undefined ? order.indexOf(q.answer) : -1;
+  const typed = !!q && isTyped(q);
+  const isCorrect = typed ? grade?.status === 'correct' : picked !== null && picked === correctIdx;
+
+  // Load the SQL engine as soon as the session contains a typed question.
+  useEffect(() => {
+    if (!queue.some((i) => isTyped(content.byId[i.qid]))) return;
+    loadSql()
+      .then(setSQL)
+      .catch(() => setSqlFailed(true));
+  }, [queue]);
+
+  const expected = useMemo(() => (SQL && q && typed ? expectedResult(SQL, q, content.dataset) : null), [SQL, q, typed]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -80,18 +114,16 @@ export function Session({ onExit, onDone }: Props) {
     return () => cancelAnimationFrame(raf);
   }, [phase]);
 
-  const pick = useCallback(
-    (i: number) => {
-      if (!q || !item || phase !== 'question') return;
-      const correct = i === correctIdx;
+  const record = useCallback(
+    (correct: boolean) => {
+      if (!q || !item) return;
       const nextCombo = correct ? combo + 1 : 0;
-      const gained = correct ? answerXp(nextCombo, item.kind === 'retry') : 0;
-      setPicked(i);
+      const gained = correct ? answerXp(nextCombo, item.kind === 'retry', isTyped(q)) : 0;
       setCombo(nextCombo);
       best.current = Math.max(best.current, nextCombo);
       setLastXp(gained);
       setXp((x) => x + gained);
-      log.current.push({ qid: q.id, kind: item.kind, correct, xp: gained });
+      log.current.push({ qid: q.id, kind: item.kind, correct, xp: gained, typed: isTyped(q) });
       if (correct) {
         haptic('success');
         sfx.correct(nextCombo);
@@ -106,8 +138,37 @@ export function Session({ onExit, onDone }: Props) {
       }
       setPhase('feedback');
     },
-    [q, item, phase, correctIdx, combo, p0, queue, idx],
+    [q, item, combo, p0, queue, idx],
   );
+
+  const pick = useCallback(
+    (i: number) => {
+      if (!q || phase !== 'question' || typed) return;
+      setPicked(i);
+      record(i === correctIdx);
+    },
+    [q, phase, typed, correctIdx, record],
+  );
+
+  const check = useCallback(() => {
+    if (!q || !SQL || phase !== 'question' || !typed) return;
+    const g = gradeTyped(SQL, q, input, content.dataset);
+    if (g.status === 'error' && (!input.trim() || errors < FREE_SQL_ERRORS)) {
+      if (input.trim()) setErrors((e) => e + 1);
+      setSqlError(g.error ?? 'Something went wrong');
+      haptic('error');
+      return;
+    }
+    (document.activeElement as HTMLElement | null)?.blur();
+    setGrade(g);
+    record(g.status === 'correct');
+  }, [q, SQL, phase, typed, input, errors, record]);
+
+  const giveUp = useCallback(() => {
+    if (!q || !SQL || phase !== 'question') return;
+    setGrade({ status: 'wrong', expected: expectedResult(SQL, q, content.dataset) });
+    record(false);
+  }, [q, SQL, phase, record]);
 
   const next = useCallback(() => {
     if (phase === 'lesson') {
@@ -128,6 +189,11 @@ export function Session({ onExit, onDone }: Props) {
     setIdx(idx + 1);
     setPicked(null);
     setAdded(0);
+    setInput('');
+    setSqlError('');
+    setErrors(0);
+    setGrade(null);
+    setShowHint(false);
     setPhase(n.lessonBefore && !lessonsRead.current.includes(n.lessonBefore) ? 'lesson' : 'question');
   }, [phase, item, idx, queue, completeSession, onDone]);
 
@@ -136,6 +202,8 @@ export function Session({ onExit, onDone }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if (confirmQuit) return;
       if (e.key === 'Escape') return setConfirmQuit(true);
+      const inField = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+      if (inField && phase === 'question') return; // typing: let the editor handle keys
       if ((e.key === 'Enter' || e.key === ' ') && phase !== 'question') {
         e.preventDefault();
         next();
@@ -196,7 +264,7 @@ export function Session({ onExit, onDone }: Props) {
               {item.kind === 'retry' && <span className="tag tag-retry">🔁 Redemption</span>}
               {item.kind === 'review' && <span className="tag">Review</span>}
               {item.kind === 'extra' && <span className="tag tag-extra">Bonus practice</span>}
-              <span className="tag tag-type">{q.type === 'mcq' ? 'Multiple choice' : q.type === 'predict' ? 'Predict the output' : 'Spot the bug'}</span>
+              <span className={`tag tag-type${typed ? ' tag-typed' : ''}`}>{TYPE_LABEL[q.type]}</span>
             </div>
             <h2 className="q-prompt">{q.prompt}</h2>
 
@@ -218,7 +286,70 @@ export function Session({ onExit, onDone }: Props) {
               />
             )}
 
-            {q.type !== 'bug' && (
+            {typed && (
+              <>
+                {q.type === 'write' && q.tables?.map((t, i) => <ResultTable key={i} table={t} />)}
+                {q.type === 'write' && (
+                  <div className="target">
+                    <p className="q-hint">🎯 Make this result:</p>
+                    {expected ? <ResultTable table={expected} label="" compact /> : <div className="skeleton" />}
+                  </div>
+                )}
+                {q.type === 'fill' && q.sql && (
+                  <FillBlock
+                    lines={q.sql}
+                    value={input}
+                    onChange={(v) => {
+                      setInput(v);
+                      setSqlError('');
+                    }}
+                    onSubmit={check}
+                    disabled={phase !== 'question'}
+                    state={phase === 'feedback' ? (isCorrect ? 'correct' : 'wrong') : 'idle'}
+                    autoFocus
+                  />
+                )}
+                {q.type === 'write' && (
+                  <WriteBox
+                    value={input}
+                    onChange={(v) => {
+                      setInput(v);
+                      setSqlError('');
+                    }}
+                    onSubmit={check}
+                    disabled={phase !== 'question'}
+                    autoFocus
+                  />
+                )}
+                {phase === 'question' && (
+                  <div className="typed-actions">
+                    {sqlError && (
+                      <p className="sql-error" role="alert">
+                        ⚠️ {sqlError}
+                        {errors >= FREE_SQL_ERRORS && <small> Next try counts.</small>}
+                      </p>
+                    )}
+                    {sqlFailed && <p className="sql-error">Couldn't load the SQL engine. Check your connection and restart the session.</p>}
+                    <button type="button" className="btn btn-primary" onClick={check} disabled={!SQL || !input.trim()}>
+                      {SQL ? 'Check' : 'Loading SQL engine…'}
+                    </button>
+                    <div className="typed-links">
+                      {q.hint && !showHint && (
+                        <button type="button" className="link-btn" onClick={() => setShowHint(true)}>
+                          💡 Hint
+                        </button>
+                      )}
+                      <button type="button" className="link-btn" onClick={giveUp} disabled={!SQL}>
+                        Show answer
+                      </button>
+                    </div>
+                    {showHint && <p className="hint">💡 {q.hint}</p>}
+                  </div>
+                )}
+              </>
+            )}
+
+            {q.type !== 'bug' && !typed && (
               <div className={`choices${q.type === 'predict' ? ' choices--tables' : ''}`}>
                 {order.map((ci, i) => {
                   const c = q.choices![ci];
@@ -269,14 +400,30 @@ export function Session({ onExit, onDone }: Props) {
             {isCorrect && <span className="fb-xp">+{lastXp} XP</span>}
             {!isCorrect && added > 0 && <span className="fb-added">+{added} questions added</span>}
           </div>
-          {!isCorrect && q.type === 'mcq' && q.choices?.[q.answer]?.text && (
+          {!isCorrect && q.type === 'mcq' && q.answer !== undefined && q.choices?.[q.answer]?.text && (
             <p className="fb-answer">
               Answer: <b>{q.choices[q.answer].text}</b>
             </p>
           )}
+          {typed && grade && (
+            <div className="fb-typed">
+              {!isCorrect && grade.got && (
+                <div className="fb-compare">
+                  <ResultTable table={grade.got} label="you got" compact />
+                  <ResultTable table={grade.expected} label="expected" compact />
+                </div>
+              )}
+              {grade.status === 'error' && <p className="fb-answer">Your query didn't run: {grade.error}</p>}
+              {isCorrect && <p className="fb-answer">✓ Your query ran and the result matches. Typed bonus +5.</p>}
+              <div className="fb-fix">
+                <span>{q.type === 'fill' ? 'The blank:' : isCorrect ? 'One way to write it:' : 'A correct query:'}</span>
+                <SqlBlock lines={q.type === 'fill' ? [q.blank ?? ''] : (q.solution ?? [])} compact numbered={false} />
+              </div>
+            </div>
+          )}
           {!isCorrect && q.type === 'bug' && q.fix && (
             <div className="fb-fix">
-              <span>Line {q.answer + 1} should be:</span>
+              <span>Line {(q.answer ?? 0) + 1} should be:</span>
               <SqlBlock lines={[q.fix]} compact numbered={false} />
             </div>
           )}

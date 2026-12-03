@@ -207,5 +207,85 @@
     "choices": [{ "text": "'___'" }, { "text": "'%%%'" }, { "text": "'3%'" }, { "text": "'_%_'" }],
     "answer": 0,
     "explanation": "Each _ matches exactly one character, so three underscores mean exactly three characters."
+  },
+  {
+    "id": "where-14",
+    "concept": "where-compare",
+    "type": "fill",
+    "difficulty": 2,
+    "prompt": "Type the missing keyword to keep only Mid laners.",
+    "sql": ["SELECT name", "FROM champions", "___ role = 'Mid';"],
+    "blank": "WHERE",
+    "hint": "The filtering keyword comes right after FROM.",
+    "explanation": "WHERE filters rows. Only rows where role = 'Mid' are kept."
+  },
+  {
+    "id": "where-15",
+    "concept": "where-compare",
+    "type": "write",
+    "difficulty": 2,
+    "prompt": "Return the summoner_name of every player in KR.",
+    "tables": [
+      {
+        "name": "players",
+        "columns": ["summoner_name", "region", "level"],
+        "rows": [["Faker8", "KR", 612], ["TiltProof", "NA", 187], ["WardBot", "KR", 410], ["JungleDiff", "EUW", 344]]
+      }
+    ],
+    "solution": ["SELECT summoner_name", "FROM players", "WHERE region = 'KR';"],
+    "hint": "Text needs single quotes: 'KR'.",
+    "explanation": "SELECT summoner_name FROM players WHERE region = 'KR'; with quotes around the text."
+  },
+  {
+    "id": "where-16",
+    "concept": "where-logic",
+    "type": "fill",
+    "difficulty": 2,
+    "prompt": "Find Mid laners that are also difficulty 3. Type the missing word.",
+    "sql": ["SELECT name", "FROM champions", "WHERE role = 'Mid' ___ difficulty = 3;"],
+    "blank": "AND",
+    "hint": "Both conditions must be true.",
+    "explanation": "AND requires both conditions, which leaves only Yasuo."
+  },
+  {
+    "id": "where-17",
+    "concept": "where-in-between",
+    "type": "write",
+    "difficulty": 2,
+    "prompt": "Return the match_id of every match that lasted 25 to 40 minutes (inclusive).",
+    "tables": [
+      {
+        "name": "matches",
+        "columns": ["match_id", "duration_min"],
+        "rows": [[101, 31], [102, 24], [103, 38], [104, 27], [105, 19], [106, 42]]
+      }
+    ],
+    "solution": ["SELECT match_id", "FROM matches", "WHERE duration_min BETWEEN 25 AND 40;"],
+    "hint": "BETWEEN low AND high includes both ends.",
+    "explanation": "WHERE duration_min BETWEEN 25 AND 40 keeps 31, 38 and 27. Writing >= 25 AND <= 40 works too."
+  },
+  {
+    "id": "where-18",
+    "concept": "where-like-null",
+    "type": "fill",
+    "difficulty": 3,
+    "prompt": "Find players with no main role. Complete the condition.",
+    "sql": ["SELECT summoner_name", "FROM players", "WHERE main_role ___;"],
+    "blank": "IS NULL",
+    "hint": "= NULL never matches anything.",
+    "explanation": "Missing values are tested with IS NULL, never = NULL."
+  },
+  {
+    "id": "where-19",
+    "concept": "where-like-null",
+    "type": "write",
+    "difficulty": 3,
+    "prompt": "Return the name of every champion whose name starts with L.",
+    "tables": [
+      { "name": "champions", "columns": ["name", "role"], "rows": [["Lux", "Mid"], ["Garen", "Top"], ["Leona", "Support"], ["Jinx", "ADC"], ["Lee Sin", "Jungle"]] }
+    ],
+    "solution": ["SELECT name", "FROM champions", "WHERE name LIKE 'L%';"],
+    "hint": "LIKE with % matches any characters.",
+    "explanation": "WHERE name LIKE 'L%' means \"starts with L, then anything\"."
   }
 ]

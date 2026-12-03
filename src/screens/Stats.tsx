@@ -24,6 +24,7 @@ export function Stats() {
     ['💎', p.totals.perfectSessions, 'flawless'],
     ['⚔️', p.totals.bestCombo, 'best combo'],
     ['📜', p.lessonsSeen.length, 'lessons read'],
+    ['⌨️', p.totals.typedCorrect, 'queries typed right'],
   ];
 
   return (

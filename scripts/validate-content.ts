@@ -8,7 +8,8 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import initSqlJs from 'sql.js';
-import type { Cell, DataTable, Dataset, Lesson, Question, Unit } from '../src/content/types.ts';
+import type { DataTable, Dataset, Lesson, Question, Unit } from '../src/content/types.ts';
+import { fillBlank, isOrdered, referenceSql, runSql, sameExact, sameResult } from '../src/lib/sqlCore.ts';
 
 const ROOT = join(import.meta.dirname, '..', 'content');
 const read = <T,>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T;
@@ -30,37 +31,8 @@ for (const dir of readdirSync(join(ROOT, 'units')).sort()) {
 }
 
 // ---------- SQL helpers ----------
-function makeDb(tables: DataTable[]) {
-  const db = new SQL.Database();
-  for (const t of tables) {
-    if (!t.name) throw new Error('table without name');
-    const types = t.columns.map((_, i) => {
-      const v = t.rows.find((r) => r[i] !== null)?.[i];
-      return typeof v === 'number' ? (Number.isInteger(v) ? 'INTEGER' : 'REAL') : 'TEXT';
-    });
-    db.run(`CREATE TABLE ${t.name} (${t.columns.map((c, i) => `${c} ${types[i]}`).join(', ')})`);
-    const stmt = db.prepare(`INSERT INTO ${t.name} VALUES (${t.columns.map(() => '?').join(', ')})`);
-    for (const r of t.rows) stmt.run(r as (string | number | null)[]);
-    stmt.free();
-  }
-  return db;
-}
-
-function run(tables: DataTable[], sql: string[]): DataTable | Error {
-  const db = makeDb(tables);
-  try {
-    const res = db.exec(sql.join('\n'));
-    if (res.length === 0) return { columns: [], rows: [] };
-    return { columns: res[0].columns, rows: res[0].values as Cell[][] };
-  } catch (e) {
-    return e as Error;
-  } finally {
-    db.close();
-  }
-}
-
-const same = (a: DataTable, b: DataTable) =>
-  JSON.stringify(a.columns) === JSON.stringify(b.columns) && JSON.stringify(a.rows) === JSON.stringify(b.rows);
+const run = (tables: DataTable[], sql: string[]) => runSql(SQL, tables, sql.join('\n'));
+const same = sameExact;
 const show = (t: DataTable | Error) => (t instanceof Error ? `ERROR ${t.message}` : JSON.stringify([t.columns, ...t.rows]));
 const tablesFor = (q: { tables?: DataTable[] }) => (q.tables?.length ? q.tables : dataset.tables);
 
@@ -102,7 +74,7 @@ for (const q of questions) {
   if (q.type === 'mcq' || q.type === 'predict') {
     const n = q.choices?.length ?? 0;
     if (n < 2 || n > 4) err(at, 'needs 2–4 choices');
-    if (q.answer < 0 || q.answer >= n) err(at, `answer ${q.answer} out of range`);
+    if (q.answer === undefined || q.answer < 0 || q.answer >= n) err(at, `answer ${q.answer} out of range`);
     const keys = (q.choices ?? []).map((c) => JSON.stringify(c));
     if (new Set(keys).size !== keys.length) err(at, 'two choices are identical');
   }
@@ -111,7 +83,7 @@ for (const q of questions) {
     if (!q.sql || !q.tables?.length) err(at, 'predict needs sql and tables');
     else {
       const got = run(q.tables, q.sql);
-      const correct = q.choices?.[q.answer]?.result;
+      const correct = q.choices?.[q.answer ?? -1]?.result;
       if (!correct) err(at, 'correct choice has no result table');
       else if (got instanceof Error || !same(got, correct)) err(at, `marked answer is wrong. SQLite says ${show(got)}`);
       q.choices?.forEach((c, i) => {
@@ -130,17 +102,46 @@ for (const q of questions) {
     });
   }
 
+
+  if (q.type === 'write' || q.type === 'fill') {
+    if (q.type === 'write' && !q.solution?.length) err(at, 'write needs "solution"');
+    if (q.type === 'fill') {
+      if (!q.sql?.length || q.sql.filter((l) => l.includes('___')).length !== 1) err(at, 'fill needs exactly one ___ in sql');
+      if (!q.blank) err(at, 'fill needs "blank"');
+    }
+    const ref = run(tablesFor(q), [referenceSql(q)]);
+    if (ref instanceof Error) err(at, `reference query fails: ${ref.message}`);
+    else {
+      if (ref.rows.length === 0) err(at, 'reference query returns no rows. Pick data that shows a result');
+      // The blank must matter: common wrong guesses must not also pass.
+      if (q.type === 'fill' && q.sql) {
+        for (const guess of ['', 'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'ASC', 'DESC', 'LIMIT', '= NULL', 'IS NOT NULL']) {
+          if (guess.toLowerCase() === q.blank?.toLowerCase()) continue;
+          const g = run(tablesFor(q), [fillBlank(q.sql, guess)]);
+          if (!(g instanceof Error) && g.columns.length && sameResult(g, ref, isOrdered(referenceSql(q))))
+            err(at, `the wrong answer "${guess}" also passes`);
+        }
+      }
+      // If the answer must be sorted, ties would make valid answers fail: rerun with rows reversed.
+      if (isOrdered(referenceSql(q))) {
+        const reversed = tablesFor(q).map((t) => ({ ...t, rows: [...t.rows].reverse() }));
+        const r2 = run(reversed, [referenceSql(q)]);
+        if (r2 instanceof Error || !sameExact(r2, ref)) err(at, 'sorted result has ties, so the order is ambiguous. Change the data or sort');
+      }
+    }
+  }
+
   if (q.type === 'bug') {
     if (!q.sql?.length) err(at, 'bug needs sql');
     else {
-      if (q.answer < 0 || q.answer >= q.sql.length) err(at, `answer line ${q.answer} out of range`);
+      if (q.answer === undefined || q.answer < 0 || q.answer >= q.sql.length) err(at, `answer line ${q.answer} out of range`);
       if (!q.fix) err(at, 'bug needs "fix" (the corrected line)');
       const broken = run(tablesFor(q), q.sql);
       if ((q.bugKind ?? 'syntax') === 'syntax' && !(broken instanceof Error))
         err(at, 'query runs fine. Set "bugKind": "logic" if the bug is a wrong result');
       if (q.fix) {
         const fixed = [...q.sql];
-        fixed[q.answer] = q.fix;
+        fixed[q.answer!] = q.fix;
         const res = run(tablesFor(q), fixed);
         if (res instanceof Error) err(at, `fixed query still fails: ${res.message}`);
         else if (!(broken instanceof Error) && same(res, broken)) err(at, 'fix gives the same result as the bug');
@@ -154,7 +155,8 @@ const live = units.filter((u) => !u.comingSoon);
 console.log(`Units: ${live.length} live, ${units.length - live.length} coming soon`);
 for (const u of live) {
   const n = u.concepts.reduce((s, c) => s + (perConcept.get(c) ?? 0), 0);
-  console.log(`  ${u.icon} ${u.title}: ${u.concepts.length} lessons, ${n} questions`);
+  const typed = u.concepts.reduce((s, c) => s + questions.filter((q) => q.concept === c && (q.type === 'write' || q.type === 'fill')).length, 0);
+  console.log(`  ${u.icon} ${u.title}: ${u.concepts.length} lessons, ${n} questions (${typed} typed)`);
 }
 if (errors.length) {
   console.error(`\n${errors.length} problem(s):\n${errors.join('\n')}`);

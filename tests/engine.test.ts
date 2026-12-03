@@ -178,7 +178,7 @@ describe('applying a session', () => {
 
   it('playing a unit well unlocks the next one', () => {
     let p = defaultProgress();
-    for (let d = 0; d < 6 && !p.unlockedUnits.includes('where'); d++) p = playPerfect(p, addDays(T, d)).progress;
+    for (let d = 0; d < 15 && !p.unlockedUnits.includes('where'); d++) p = playPerfect(p, addDays(T, d)).progress;
     expect(p.unlockedUnits).toContain('where');
     expect(p.clearedUnits).toContain('select');
     expect(p.achievements['clear-select']).toBeTruthy();
@@ -203,5 +203,44 @@ describe('shop', () => {
     const frozen = buyFreeze(p) as Progress;
     expect(frozen.streak.freezes).toBe(1);
     expect(frozen.xp.lifetime).toBe(500);
+  });
+});
+
+describe('typed questions', () => {
+  it('typed answers earn a +5 bonus', () => {
+    expect(answerXp(1, false, true)).toBe(15);
+    expect(answerXp(3, false, true)).toBe(19);
+    expect(answerXp(1, true, true)).toBe(10);
+  });
+
+  it('every session includes a typed question once its concept is taught', () => {
+    const isTypedQ = (qid: string) => ['write', 'fill'].includes(content.byId[qid].type);
+    // Fresh start: the first lesson is introduced in this session, so a typed question for it is included.
+    const first = buildSession(content, defaultProgress(), T, seeded());
+    expect(first.some((i) => isTypedQ(i.qid))).toBe(true);
+    expect(first).toHaveLength(5);
+    const typedIdx = first.findIndex((i) => isTypedQ(i.qid));
+    const lessonIdx = first.findIndex((i) => i.lessonBefore);
+    expect(typedIdx).toBeGreaterThan(lessonIdx);
+    // Over many simulated days, sessions keep containing typed questions.
+    let p = defaultProgress();
+    for (let d = 0; d < 8; d++) {
+      const day = addDays(T, d);
+      const q = buildSession(content, p, day, seeded(d + 1));
+      expect(q.some((i) => isTypedQ(i.qid))).toBe(true);
+      p = playPerfect(p, day).progress;
+    }
+  });
+
+  it('typed correct answers count toward Query Writer', () => {
+    const p = defaultProgress();
+    const log: SessionLog = {
+      answers: [{ qid: 'select-13', kind: 'new', correct: true, xp: 15, typed: true }],
+      lessonsRead: [],
+      bestCombo: 1,
+    };
+    const { progress, summary } = applySession(p, content, log, T, 'now');
+    expect(progress.totals.typedCorrect).toBe(1);
+    expect(summary.achievements.map((a) => a.id)).toContain('first-query');
   });
 });

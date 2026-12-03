@@ -198,5 +198,85 @@
     "answer": 2,
     "fix": "ORDER BY release_year DESC;",
     "explanation": "A typo: the keyword is DESC (short for descending)."
+  },
+  {
+    "id": "order-13",
+    "concept": "order-by",
+    "type": "fill",
+    "difficulty": 2,
+    "prompt": "Sort players from highest level to lowest. Type the missing word.",
+    "sql": ["SELECT summoner_name, level", "FROM players", "ORDER BY level ___;"],
+    "blank": "DESC",
+    "hint": "The default direction is ascending.",
+    "explanation": "DESC sorts from largest to smallest."
+  },
+  {
+    "id": "order-14",
+    "concept": "order-by",
+    "type": "write",
+    "difficulty": 2,
+    "prompt": "Return every champion's name, oldest release first.",
+    "tables": [
+      {
+        "name": "champions",
+        "columns": ["name", "release_year"],
+        "rows": [["Jinx", 2013], ["Garen", 2010], ["Ekko", 2015], ["Ahri", 2011]]
+      }
+    ],
+    "solution": ["SELECT name", "FROM champions", "ORDER BY release_year;"],
+    "hint": "Ascending is the default.",
+    "explanation": "ORDER BY release_year sorts oldest first (ASC is optional)."
+  },
+  {
+    "id": "order-15",
+    "concept": "limit",
+    "type": "fill",
+    "difficulty": 2,
+    "prompt": "Keep only the 2 newest champions. Type the missing keyword.",
+    "tables": [
+      {
+        "name": "champions",
+        "columns": ["name", "release_year"],
+        "rows": [["Jinx", 2013], ["Garen", 2010], ["Ekko", 2015], ["Ahri", 2011]]
+      }
+    ],
+    "sql": ["SELECT name", "FROM champions", "ORDER BY release_year DESC", "___ 2;"],
+    "blank": "LIMIT",
+    "hint": "It caps how many rows come back.",
+    "explanation": "LIMIT 2 keeps the first two rows after sorting."
+  },
+  {
+    "id": "order-16",
+    "concept": "limit",
+    "type": "write",
+    "difficulty": 3,
+    "prompt": "Return the player and kills of the 3 games with the most kills.",
+    "tables": [
+      {
+        "name": "match_stats",
+        "columns": ["player", "kills"],
+        "rows": [["Faker8", 9], ["JungleDiff", 4], ["TiltProof", 1], ["WardBot", 7], ["BaronThief", 12]]
+      }
+    ],
+    "solution": ["SELECT player, kills", "FROM match_stats", "ORDER BY kills DESC", "LIMIT 3;"],
+    "hint": "Sort high to low, then cut the list.",
+    "explanation": "ORDER BY kills DESC LIMIT 3 is the classic top-N pattern."
+  },
+  {
+    "id": "order-17",
+    "concept": "limit",
+    "type": "write",
+    "difficulty": 3,
+    "prompt": "Return the summoner_name of the 2 lowest-level players in NA.",
+    "tables": [
+      {
+        "name": "players",
+        "columns": ["summoner_name", "region", "level"],
+        "rows": [["TiltProof", "NA", 187], ["Faker8", "KR", 612], ["MidOrFeed", "NA", 96], ["ADCarry", "NA", 42], ["FlashOnD", "EUW", 73]]
+      }
+    ],
+    "solution": ["SELECT summoner_name", "FROM players", "WHERE region = 'NA'", "ORDER BY level", "LIMIT 2;"],
+    "hint": "WHERE first, then ORDER BY, then LIMIT.",
+    "explanation": "Filter to NA, sort by level from low to high, keep 2: ADCarry (42) and MidOrFeed (96)."
   }
 ]

@@ -20,7 +20,8 @@ and a reward system tied to real-life treats. No accounts, no backend, no tracki
 |---|---|
 | 🎮 **Sessions** | 5 questions, ~3 minutes. Every miss adds 2 more: an immediate **Redemption** retry later in the session, plus a fresh question on the same concept (capped at 15). |
 | 📚 **Teaches from zero** | The first time a concept appears you get a <60-second lesson card with a mini table, the query and its result. |
-| ❓ **3 question types** | Multiple choice · **Predict the output** (pick the result table) · **Spot the bug** (tap the broken line). All thumb-friendly, no typing. |
+| ❓ **5 question types** | Multiple choice · **Predict the output** (pick the result table) · **Spot the bug** (tap the broken line) · ⌨️ **Fill the blank** · ⌨️ **Write the query**. |
+| ⌨️ **You actually type** | Every session includes at least one typed question. Your query runs in real **SQLite (WebAssembly)** in the browser and is graded on its *result*, so any correct query passes, not just one exact string. Typos get one free retry with a friendly error; typed answers earn +5 XP. A symbol bar helps with `* , ' = ;` on a phone, but keywords are yours to type. |
 | 🧠 **Spaced repetition** | 5-box Leitner system: missed questions come back next session, mastered ones fade out to 21 days. Sessions mix reviews with new material. |
 | 🏆 **Ranks** | Iron → Bronze → Silver → Gold → Platinum → Emerald → Diamond (with divisions IV–I) → Master → Grandmaster → Challenger, with promotion animations. |
 | 🔥 **Streaks** | One session a day keeps it alive. Earn a **streak freeze** every 7 days (or buy one) so one missed day doesn't reset it. |
@@ -40,7 +41,7 @@ and a reward system tied to real-life treats. No accounts, no backend, no tracki
   achievements. No React inside, fully unit-tested with **Vitest**.
 - **Content validated against a real SQL engine.** `npm run check` loads every lesson and question into
   **SQLite (sql.js)** and runs every query. It fails the build if a marked answer is wrong, if a "wrong" choice
-  is actually right, if a "spot the bug" query secretly works, or if its fix doesn't run.
+  is actually right, if a "spot the bug" query secretly works, if its fix doesn't run, or if a typed question's blank doesn't matter or its result depends on tie order.
 - **CI/CD:** GitHub Actions validates content, runs tests, builds and deploys to GitHub Pages on every push to `main`.
 
 ```
@@ -85,6 +86,8 @@ Questions live in `content/units/<unit>/questions.json`. SQL is written as an ar
 }
 ```
 
+Typed types: `"write"` (`solution` = reference query; the learner must produce the same result) and
+`"fill"` (`sql` contains `___`, `blank` = the expected text; graded by running the filled query).
 Other types: `"mcq"` (choices with `text` or `sql`, optional `expect` result to verify) and `"bug"`
 (`answer` = broken line index, `fix` = corrected line, `"bugKind": "logic"` if the query runs but is wrong).
 Run `npm run check` and the validator will tell you if anything is off.

@@ -1,5 +1,5 @@
 import type { Content } from '../content/model';
-import type { Question } from '../content/types';
+import { isTyped, type Question } from '../content/types';
 import { isDue } from './leitner';
 import type { Day } from './date';
 import type { Progress } from './progress';
@@ -98,7 +98,36 @@ export function buildSession(content: Content, p: Progress, today: Day, rng: Rng
 
   const reviewItems = [...reviews, ...extraReviews].map<QueueItem>((q) => ({ key: mkKey(q.id), qid: q.id, kind: 'review' }));
   // Warm up with one review, then new material, then remaining reviews.
-  return [...reviewItems.slice(0, 1), ...fresh, ...reviewItems.slice(1)];
+  return ensureTyped(content, p, [...reviewItems.slice(0, 1), ...fresh, ...reviewItems.slice(1)], today);
+}
+
+/**
+ * Every session includes at least one question you have to TYPE (write / fill),
+ * as long as one exists for a concept you've been taught (or are learning now).
+ * It goes last, so any new lesson comes first.
+ */
+export function ensureTyped(content: Content, p: Progress, queue: QueueItem[], today: Day): QueueItem[] {
+  if (queue.some((i) => isTyped(content.byId[i.qid]))) return queue;
+  const taught = new Set([...p.lessonsSeen, ...queue.flatMap((i) => (i.lessonBefore ? [i.lessonBefore] : []))]);
+  const inQueue = new Set(queue.map((i) => i.qid));
+  const units = liveUnlockedUnits(content, p);
+  const pool = units
+    .flatMap((u) => content.questionsByUnit[u.id] ?? [])
+    .filter((q) => isTyped(q) && taught.has(q.concept) && !inQueue.has(q.id));
+  // Prefer: unseen (curriculum order, easiest first), then due cards, then the earliest-due card.
+  const unseen = pool.filter((q) => !p.cards[q.id]).sort((a, b) => a.difficulty - b.difficulty);
+  const seen = pool.filter((q) => p.cards[q.id]).sort((a, b) => p.cards[a.id].due.localeCompare(p.cards[b.id].due) || p.cards[a.id].box - p.cards[b.id].box);
+  const pick = unseen[0] ?? seen.find((q) => isDue(p.cards[q.id], today)) ?? seen[0];
+  if (!pick) return queue;
+
+  const item: QueueItem = { key: mkKey(pick.id), qid: pick.id, kind: p.cards[pick.id] ? 'review' : 'new' };
+  if (queue.length < SESSION_SIZE) return [...queue, item];
+  // Replace the last plain new question (it stays unseen for next time), else the last review.
+  let drop = -1;
+  for (let i = queue.length - 1; i >= 0 && drop < 0; i--) if (queue[i].kind === 'new' && !queue[i].lessonBefore) drop = i;
+  for (let i = queue.length - 1; i >= 0 && drop < 0; i--) if (queue[i].kind === 'review') drop = i;
+  if (drop < 0) return queue;
+  return [...queue.slice(0, drop), ...queue.slice(drop + 1), item];
 }
 
 /**

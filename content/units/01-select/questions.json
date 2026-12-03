@@ -167,5 +167,78 @@
     "answer": 0,
     "fix": "SELECT player_id,",
     "explanation": "Columns must be separated by commas. Without one after player_id, SQL gets confused at the next line."
+  },
+  {
+    "id": "select-12",
+    "concept": "select-basics",
+    "type": "fill",
+    "difficulty": 2,
+    "prompt": "Type the missing keyword so this reads from the champions table.",
+    "sql": ["SELECT name, role", "___ champions;"],
+    "blank": "FROM",
+    "hint": "Which keyword names the table?",
+    "explanation": "FROM names the table the columns come from."
+  },
+  {
+    "id": "select-13",
+    "concept": "select-basics",
+    "type": "write",
+    "difficulty": 2,
+    "prompt": "Write a query that returns the name and role of every champion.",
+    "tables": [
+      {
+        "name": "champions",
+        "columns": ["name", "role", "difficulty"],
+        "rows": [["Ahri", "Mid", 2], ["Garen", "Top", 1], ["Jinx", "ADC", 2]]
+      }
+    ],
+    "solution": ["SELECT name, role", "FROM champions;"],
+    "hint": "SELECT the two columns, then FROM the table.",
+    "explanation": "List the columns after SELECT, separated by a comma, then the table after FROM."
+  },
+  {
+    "id": "select-14",
+    "concept": "select-alias",
+    "type": "fill",
+    "difficulty": 2,
+    "prompt": "Takedowns = kills plus assists. Type the missing operator.",
+    "sql": ["SELECT player_id,", "  kills ___ assists AS takedowns", "FROM match_stats;"],
+    "blank": "+",
+    "hint": "Plain math works inside SELECT.",
+    "explanation": "kills + assists is calculated for every row, and AS names the result takedowns."
+  },
+  {
+    "id": "select-15",
+    "concept": "select-alias",
+    "type": "write",
+    "difficulty": 3,
+    "prompt": "Return each player and their takedowns (kills + assists).",
+    "tables": [
+      {
+        "name": "match_stats",
+        "columns": ["player", "kills", "assists"],
+        "rows": [["Faker8", 9, 7], ["TiltProof", 3, 4], ["WardBot", 0, 17]]
+      }
+    ],
+    "solution": ["SELECT player, kills + assists AS takedowns", "FROM match_stats;"],
+    "hint": "You can add two columns with + right inside SELECT.",
+    "explanation": "SELECT player, kills + assists AS takedowns FROM match_stats; calculates a new column per row."
+  },
+  {
+    "id": "select-16",
+    "concept": "select-distinct",
+    "type": "write",
+    "difficulty": 2,
+    "prompt": "List each region once.",
+    "tables": [
+      {
+        "name": "players",
+        "columns": ["summoner_name", "region"],
+        "rows": [["Faker8", "KR"], ["TiltProof", "NA"], ["MidOrFeed", "NA"], ["JungleDiff", "EUW"], ["WardBot", "KR"]]
+      }
+    ],
+    "solution": ["SELECT DISTINCT region", "FROM players;"],
+    "hint": "One keyword after SELECT removes duplicates.",
+    "explanation": "SELECT DISTINCT region FROM players; keeps one copy of each region."
   }
 ]

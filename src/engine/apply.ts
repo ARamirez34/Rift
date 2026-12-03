@@ -15,6 +15,7 @@ export interface AnswerLog {
   kind: ItemKind;
   correct: boolean;
   xp: number;
+  typed?: boolean;
 }
 
 export interface SessionLog {
@@ -102,6 +103,7 @@ export function applySession(
       correct: p.totals.correct + correct,
       bestCombo: Math.max(p.totals.bestCombo, log.bestCombo),
       redemptionsFixed: p.totals.redemptionsFixed + fixed,
+      typedCorrect: p.totals.typedCorrect + log.answers.filter((a) => a.typed && a.correct).length,
     },
     days: {
       ...p.days,

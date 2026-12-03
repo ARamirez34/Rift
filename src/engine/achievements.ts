@@ -25,6 +25,8 @@ const base: Achievement[] = [
   { id: 'unkillable', name: 'Unkillable', desc: 'Reach a 30-day streak', icon: '🛡️', xp: 100, check: (p) => p.streak.longest >= 30 },
   { id: 'centurion', name: 'Centurion', desc: 'Answer 100 questions', icon: '💯', xp: 50, check: (p) => p.totals.answered >= 100 },
   { id: 'veteran', name: 'Veteran', desc: 'Answer 500 questions', icon: '🎖️', xp: 100, check: (p) => p.totals.answered >= 500 },
+  { id: 'first-query', name: 'Hello, World', desc: 'Type your first correct query', icon: '⌨️', xp: 25, check: (p) => p.totals.typedCorrect >= 1 },
+  { id: 'query-writer', name: 'Query Writer', desc: 'Type 10 correct answers', icon: '✍️', xp: 50, check: (p) => p.totals.typedCorrect >= 10 },
   { id: 'scholar', name: 'Scholar', desc: 'Read 5 lessons', icon: '📜', xp: 25, check: (p) => p.lessonsSeen.length >= 5 },
   { id: 'treat-yourself', name: 'Treat Yourself', desc: 'Redeem your first reward', icon: '🎁', xp: 25, check: (p) => p.redemptions.length >= 1 },
   { id: 'iced', name: 'Iced', desc: 'A streak freeze saved your streak', icon: '🧊', xp: 25, check: (p) => p.streak.frozenDays.length >= 1 },
