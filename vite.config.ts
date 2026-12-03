@@ -2,9 +2,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Served from https://aramirez34.github.io/<repo>/
+// Served from https://rift-puce.vercel.app/
 export default defineConfig({
-  // Relative base: works whether Pages serves it at /rift/ or /Rift/.
+  // Relative base: works at the domain root or under any subpath.
   base: './',
   plugins: [
     react(),

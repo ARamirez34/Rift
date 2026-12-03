@@ -3,7 +3,7 @@
 A gamified, mobile-first SQL trainer. React + Vite + TypeScript, localStorage only,
 installable to the iPhone home screen (PWA), deployed to GitHub Pages via GitHub Actions.
 
-Live URL (once deployed): `https://aramirez34.github.io/rift/`
+Live URL: `https://rift-puce.vercel.app/` (Vercel)
 
 ---
 

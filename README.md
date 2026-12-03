@@ -4,7 +4,7 @@
 You play quick 5-question sessions against a League-style dataset, earn XP and combos, keep a
 daily streak, and climb from **Iron IV to Challenger**. Then you spend your XP on real-life rewards you set yourself.
 
-**▶ Live:** https://aramirez34.github.io/rift/ (works on iPhone, Android and desktop; installable to the home screen)
+**▶ Live:** https://rift-puce.vercel.app/ (works on iPhone, Android and desktop; installable to the home screen)
 
 ---
 
@@ -42,7 +42,7 @@ and a reward system tied to real-life treats. No accounts, no backend, no tracki
 - **Content validated against a real SQL engine.** `npm run check` loads every lesson and question into
   **SQLite (sql.js)** and runs every query. It fails the build if a marked answer is wrong, if a "wrong" choice
   is actually right, if a "spot the bug" query secretly works, if its fix doesn't run, or if a typed question's blank doesn't matter or its result depends on tie order.
-- **CI/CD:** GitHub Actions validates content, runs tests, builds and deploys to GitHub Pages on every push to `main`.
+- **CI/CD:** GitHub Actions validates content, runs tests, and builds on every push; **Vercel** deploys `main` automatically.
 
 ```
 content/            ← all lessons & questions (plain JSON, easy to extend)
