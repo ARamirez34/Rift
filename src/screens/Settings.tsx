@@ -3,7 +3,9 @@ import { PinPad } from '../components/PinPad';
 import { Sheet } from '../components/Sheet';
 import { Toggle } from '../components/Toggle';
 import { exportBackup, makeBackup, parseBackup } from '../lib/backup';
-import { createLockRecord, isValidPin, lockStore, verifyPin } from '../lib/lock';
+import { createLockRecord, isValidPin, lockStore, verifyPin, type LockRecord } from '../lib/lock';
+import { serverStatus, SYNC_OPT_OUT } from '../lib/sync';
+import { sync, useSyncStatus } from '../store/sync';
 import { haptic } from '../lib/haptics';
 import { sfx } from '../lib/sound';
 import type { Progress } from '../engine/progress';
@@ -59,12 +61,20 @@ function PrivacySection() {
         setFlow('new');
         return fail("Didn't match. Enter the new PIN again");
       }
-      lockStore.setRecord(await createLockRecord(pin));
+      if (sync.state) {
+        // Synced: the PIN is shared by every device, so it changes online first.
+        const r = await sync.changePin(pin);
+        if (r.status !== 200 || !r.body.lock) {
+          setFlow('new');
+          return fail(r.status === 0 ? 'You’re offline. Changing the PIN needs internet' : 'Couldn’t change it. Try again');
+        }
+        lockStore.setRecord(r.body.lock as LockRecord);
+      } else lockStore.setRecord(await createLockRecord(pin));
       localStorage.removeItem('rift.lockDisabled');
       lockStore.markUnlocked(localStorage.getItem('rift.rememberPref') !== '0');
       setHasLock(true);
       close();
-      done(hasLock ? 'PIN changed' : 'PIN lock turned on');
+      done(hasLock ? (sync.state ? 'PIN changed on all devices' : 'PIN changed') : 'PIN lock turned on');
     }
   };
 
@@ -109,7 +119,10 @@ function PrivacySection() {
           </button>
         )}
       </div>
-      <p className="fine">The PIN is a privacy curtain for this device. Only a salted hash is stored, and backups never include it.</p>
+      <p className="fine">
+        The PIN is a privacy curtain. Only a salted hash is stored, and backups never include it.
+        {sync.state ? ' With sync on, it’s the same PIN on every device.' : ''}
+      </p>
 
       {flow && (
         <Sheet onClose={close}>
@@ -124,6 +137,103 @@ function PrivacySection() {
             errorKey={errorKey}
           />
           <button type="button" className="btn btn-ghost" onClick={close}>
+            Cancel
+          </button>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+const SYNC_TEXT = {
+  off: 'Off on this device',
+  syncing: 'Syncing…',
+  synced: 'Up to date',
+  offline: 'Offline. Will sync when you’re back',
+  error: 'Couldn’t sync. Will retry',
+} as const;
+
+function ago(iso: string | null | undefined) {
+  if (!iso) return '';
+  const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+function SyncSection() {
+  const status = useSyncStatus();
+  const [confirmOff, setConfirmOff] = useState(false);
+  const on = status !== 'off';
+
+  const turnOn = async () => {
+    const st = await serverStatus();
+    if (!st) return toast({ icon: '📶', title: 'You’re offline', sub: 'Connect to turn on sync' });
+    if (!st.configured) return toast({ icon: '☁️', title: 'Sync isn’t set up yet', sub: 'Connect a database in Vercel first' });
+    localStorage.removeItem(SYNC_OPT_OUT);
+    lockStore.lockNow();
+    window.dispatchEvent(new Event('rift:lock'));
+  };
+
+  return (
+    <>
+      <h2 className="section-label">Sync</h2>
+      <div className="card list">
+        <div className="list-row">
+          <span>
+            {on ? '☁️' : '📱'} {SYNC_TEXT[status]}
+          </span>
+          {on && sync.state?.lastSyncAt && <span className="muted">{ago(sync.state.lastSyncAt)}</span>}
+        </div>
+        {on ? (
+          <>
+            <button
+              type="button"
+              className="list-row"
+              disabled={status === 'syncing'}
+              onClick={() => {
+                haptic('tap');
+                void sync.syncNow();
+              }}
+            >
+              <span>🔄 Sync now</span>
+              <span className="tile-arrow">›</span>
+            </button>
+            <button type="button" className="list-row" onClick={() => setConfirmOff(true)}>
+              <span>⏏️ Stop syncing on this device</span>
+              <span className="tile-arrow">›</span>
+            </button>
+          </>
+        ) : (
+          <button type="button" className="list-row" onClick={() => void turnOn()}>
+            <span>☁️ Turn on sync</span>
+            <span className="tile-arrow">›</span>
+          </button>
+        )}
+      </div>
+      <p className="fine">
+        Sync keeps the same progress and PIN on your phone and computer. Open Rift on another device and enter your PIN
+        to load it.
+      </p>
+
+      {confirmOff && (
+        <Sheet onClose={() => setConfirmOff(false)}>
+          <h2>Stop syncing here?</h2>
+          <p>Your progress stays on this device and online, but changes here won’t reach your other devices.</p>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={() => {
+              void sync.signOut();
+              localStorage.setItem(SYNC_OPT_OUT, '1');
+              setConfirmOff(false);
+              toast({ icon: '📱', title: 'Sync turned off on this device' });
+            }}
+          >
+            Stop syncing
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setConfirmOff(false)}>
             Cancel
           </button>
         </Sheet>
@@ -271,6 +381,7 @@ export function Settings() {
         <Toggle icon="📳" label="Haptics" hint="iPhone needs iOS 18+" checked={settings.haptics} onChange={(v) => setSetting('haptics', v)} />
       </div>
 
+      <SyncSection />
       <BackupSection />
       <PrivacySection />
 

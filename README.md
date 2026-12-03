@@ -12,7 +12,7 @@ daily streak, and climb from **Iron IV to Challenger**. Then you spend your XP o
 
 I'm preparing for data internships, and SQL fluency comes from reps. Most courses are long and easy
 to drop. Rift turns practice into a habit loop: short sessions, instant feedback, spaced repetition,
-and a reward system tied to real-life treats. No accounts, no backend, no tracking.
+and a reward system tied to real-life treats. No sign-ups, no tracking; optional sync is a single serverless function.
 
 ## Features
 
@@ -29,6 +29,7 @@ and a reward system tied to real-life treats. No accounts, no backend, no tracki
 | 🎁 **Reward shop** | Define your own rewards ("30 min guilt-free Instagram") and price them in XP. Spending uses *spendable* XP and never lowers your rank (*lifetime* XP). |
 | 🗺️ **Learning path** | Units unlock when you've seen every question and ≥80% of your latest answers are correct. 👑 when everything is in long-term memory. |
 | 📊 **Stats** | Accuracy per unit, 14-day XP chart, streak history, achievements. |
+| ☁️ **Sync** | Same progress and PIN on phone and computer. Enter your PIN on a new device and everything loads. Works offline and syncs when you're back; if two devices both changed, the copy with more XP wins. |
 | 💾 **Backup** | Export/import progress as a file (iOS share sheet) or text. Also moves progress between devices. |
 | 🔒 **PIN lock** | Optional 4–6 digit PIN with "remember me for 30 days". It's a privacy curtain, salted + hashed with PBKDF2. |
 | ✨ **Feel** | Combo counter, floating XP, confetti, iOS haptics (iOS 18+), optional synthesized sound. Works offline. |
@@ -53,9 +54,22 @@ scripts/validate-content.ts
 src/engine/         game logic (pure TS)
 src/store/          Zustand store + persistence
 src/screens/        Home, Session, Summary, Path, Shop, Stats, Settings, Lock
+api/sync.ts         optional sync (Vercel Function + Upstash Redis)
 src/components/     SqlBlock (custom highlighter), ResultTable, RankEmblem, …
 tests/              Vitest
 ```
+
+## Sync (optional)
+
+Sync is one Vercel Function (`api/sync.ts`) backed by a free **Upstash Redis** database.
+
+1. Vercel → your project → **Storage** → **Create Database** → **Upstash for Redis** (free plan) → connect it to the project.
+   This adds `KV_REST_API_URL` / `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_*`) automatically.
+2. **Redeploy** (Deployments → ⋯ → Redeploy).
+3. Open Rift: the first device enters its PIN once to create the account; other devices enter the same PIN to join.
+
+Without the database the app works exactly as before, local-only. The server stores a salted PBKDF2 hash of the PIN
+(never the PIN), devices get a long-lived token, and wrong PINs trigger an escalating lockout (1 min, doubling, max 24 h).
 
 ## Curriculum
 

@@ -14,6 +14,7 @@ import { Shop } from './screens/Shop';
 import { Stats } from './screens/Stats';
 import { Summary } from './screens/Summary';
 import { useProgress } from './store/progress';
+import { sync } from './store/sync';
 
 type Mode = { kind: 'tabs' } | { kind: 'session'; n: number } | { kind: 'summary'; summary: SessionSummary };
 
@@ -33,6 +34,21 @@ export default function App() {
     check();
     document.addEventListener('visibilitychange', check);
     return () => document.removeEventListener('visibilitychange', check);
+  }, []);
+
+  // Sync: pull on open, on focus and when back online. Hold off while a quiz is running.
+  const inSession = mode.kind === 'session';
+  useEffect(() => {
+    sync.setPaused(inSession);
+  }, [inSession]);
+  useEffect(() => {
+    const pull = () => document.visibilityState === 'visible' && void sync.syncNow();
+    document.addEventListener('visibilitychange', pull);
+    window.addEventListener('online', pull);
+    return () => {
+      document.removeEventListener('visibilitychange', pull);
+      window.removeEventListener('online', pull);
+    };
   }, []);
 
   useEffect(() => {

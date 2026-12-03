@@ -1540,3 +1540,4 @@ select {
 .fb-typed { display: grid; gap: 8px; }
 .fb-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .fb-compare .rt-name { color: var(--muted); }
+.muted { color: var(--muted); font-size: 13px; }
