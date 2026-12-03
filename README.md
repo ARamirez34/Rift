@@ -1,14 +1,104 @@
-# Rift — learn SQL by climbing the ranks
+# ⚡ Rift: learn SQL by climbing the ranks
 
-A gamified, mobile-first SQL trainer: 5-question sessions, XP, combos, streaks and
-League-style ranks from Iron to Challenger. Works offline, installs to the iPhone home screen,
-and keeps all progress on-device.
+**Rift** is a gamified, mobile-first SQL trainer built to be more fun to open than Instagram.
+You play quick 5-question sessions against a League-style dataset, earn XP and combos, keep a
+daily streak, and climb from **Iron IV to Challenger**. Then you spend your XP on real-life rewards you set yourself.
 
-🚧 Work in progress. See [PLAN.md](PLAN.md). The full README comes in step 9.
+**▶ Live:** https://aramirez34.github.io/rift/ (works on iPhone, Android and desktop; installable to the home screen)
+
+---
+
+## Why I built it
+
+I'm preparing for data internships, and SQL fluency comes from reps. Most courses are long and easy
+to drop. Rift turns practice into a habit loop: short sessions, instant feedback, spaced repetition,
+and a reward system tied to real-life treats. No accounts, no backend, no tracking.
+
+## Features
+
+| | |
+|---|---|
+| 🎮 **Sessions** | 5 questions, ~3 minutes. Every miss adds 2 more: an immediate **Redemption** retry later in the session, plus a fresh question on the same concept (capped at 15). |
+| 📚 **Teaches from zero** | The first time a concept appears you get a <60-second lesson card with a mini table, the query and its result. |
+| ❓ **3 question types** | Multiple choice · **Predict the output** (pick the result table) · **Spot the bug** (tap the broken line). All thumb-friendly, no typing. |
+| 🧠 **Spaced repetition** | 5-box Leitner system: missed questions come back next session, mastered ones fade out to 21 days. Sessions mix reviews with new material. |
+| 🏆 **Ranks** | Iron → Bronze → Silver → Gold → Platinum → Emerald → Diamond (with divisions IV–I) → Master → Grandmaster → Challenger, with promotion animations. |
+| 🔥 **Streaks** | One session a day keeps it alive. Earn a **streak freeze** every 7 days (or buy one) so one missed day doesn't reset it. |
+| 🏅 **Achievements** | First Blood, PENTAKILL (5 in a row), Flawless, Week Warrior, Unit Cleared and more. |
+| 🎁 **Reward shop** | Define your own rewards ("30 min guilt-free Instagram") and price them in XP. Spending uses *spendable* XP and never lowers your rank (*lifetime* XP). |
+| 🗺️ **Learning path** | Units unlock when you've seen every question and ≥80% of your latest answers are correct. 👑 when everything is in long-term memory. |
+| 📊 **Stats** | Accuracy per unit, 14-day XP chart, streak history, achievements. |
+| 💾 **Backup** | Export/import progress as a file (iOS share sheet) or text. Also moves progress between devices. |
+| 🔒 **PIN lock** | Optional 4–6 digit PIN with "remember me for 30 days". It's a privacy curtain, salted + hashed with PBKDF2. |
+| ✨ **Feel** | Combo counter, floating XP, confetti, iOS haptics (iOS 18+), optional synthesized sound. Works offline. |
+
+## Tech
+
+- **React 19 + TypeScript + Vite**, **Zustand** (state persisted to `localStorage`)
+- **PWA** via `vite-plugin-pwa`: offline-first, installable, safe-area aware, responsive from iPhone SE to desktop
+- **Pure game engine** (`src/engine/`): XP, ranks, streaks, Leitner boxes, unlock rules, session builder,
+  achievements. No React inside, fully unit-tested with **Vitest**.
+- **Content validated against a real SQL engine.** `npm run check` loads every lesson and question into
+  **SQLite (sql.js)** and runs every query. It fails the build if a marked answer is wrong, if a "wrong" choice
+  is actually right, if a "spot the bug" query secretly works, or if its fix doesn't run.
+- **CI/CD:** GitHub Actions validates content, runs tests, builds and deploys to GitHub Pages on every push to `main`.
+
+```
+content/            ← all lessons & questions (plain JSON, easy to extend)
+  dataset.json        players · champions · matches · match_stats
+  units.json          the 9-unit curriculum
+  units/01-select/    lessons.json · questions.json
+scripts/validate-content.ts
+src/engine/         game logic (pure TS)
+src/store/          Zustand store + persistence
+src/screens/        Home, Session, Summary, Path, Shop, Stats, Settings, Lock
+src/components/     SqlBlock (custom highlighter), ResultTable, RankEmblem, …
+tests/              Vitest
+```
+
+## Curriculum
+
+1. SELECT & FROM ✅ 2. WHERE ✅ 3. ORDER BY & LIMIT ✅ 4. Aggregates 5. GROUP BY & HAVING
+6. JOINs 7. Subqueries 8. CTEs 9. Window functions
+
+Units 4–9 appear on the map as "coming soon".
+
+## Adding questions
+
+Questions live in `content/units/<unit>/questions.json`. SQL is written as an array of lines:
+
+```json
+{
+  "id": "where-14",
+  "concept": "where-compare",
+  "type": "predict",
+  "difficulty": 2,
+  "prompt": "What does this query return?",
+  "tables": [{ "name": "players", "columns": ["summoner_name", "level"], "rows": [["Faker8", 612], ["ADCarry", 42]] }],
+  "sql": ["SELECT summoner_name", "FROM players", "WHERE level < 100;"],
+  "choices": [
+    { "result": { "columns": ["summoner_name"], "rows": [["ADCarry"]] } },
+    { "result": { "columns": ["summoner_name"], "rows": [["Faker8"]] } }
+  ],
+  "answer": 0,
+  "explanation": "Only ADCarry's level (42) is under 100."
+}
+```
+
+Other types: `"mcq"` (choices with `text` or `sql`, optional `expect` result to verify) and `"bug"`
+(`answer` = broken line index, `fix` = corrected line, `"bugKind": "logic"` if the query runs but is wrong).
+Run `npm run check` and the validator will tell you if anything is off.
+
+## Run locally
 
 ```bash
 npm install
-npm run dev     # local dev server
-npm test        # unit tests
-npm run build   # production build → dist/
+npm run dev      # dev server
+npm run check    # validate content against SQLite
+npm test         # engine unit tests
+npm run build    # production build
 ```
+
+---
+
+*Champion names are used as sample data for a personal learning project. Not affiliated with or endorsed by Riot Games.*
