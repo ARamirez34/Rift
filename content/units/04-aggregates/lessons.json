@@ -1,0 +1,245 @@
+[
+  {
+    "id": "agg-count",
+    "unit": "aggregates",
+    "title": "Count rows with COUNT",
+    "body": [
+      "Aggregate functions squash many rows into one answer. COUNT(*) counts rows.",
+      "COUNT(column) skips NULLs, and COUNT(DISTINCT column) counts unique values."
+    ],
+    "example": {
+      "table": {
+        "name": "players",
+        "columns": [
+          "summoner_name",
+          "region",
+          "main_role"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            "KR",
+            "Mid"
+          ],
+          [
+            "TiltProof",
+            "NA",
+            "ADC"
+          ],
+          [
+            "WardBot",
+            "KR",
+            "Support"
+          ],
+          [
+            "FlashOnD",
+            "EUW",
+            null
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT COUNT(*) AS players,",
+        "       COUNT(main_role) AS with_role,",
+        "       COUNT(DISTINCT region) AS regions",
+        "FROM players;"
+      ],
+      "result": {
+        "columns": [
+          "players",
+          "with_role",
+          "regions"
+        ],
+        "rows": [
+          [
+            4,
+            3,
+            3
+          ]
+        ]
+      }
+    },
+    "tip": "Name results with AS, or the column header is literally \"COUNT(*)\"."
+  },
+  {
+    "id": "agg-sum-avg",
+    "unit": "aggregates",
+    "title": "Add up with SUM and AVG",
+    "body": [
+      "SUM adds up a column and AVG gives the mean (the average). Both skip NULLs.",
+      "Averages often have long decimals. ROUND(value, 1) keeps one decimal place."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": [
+          "player",
+          "kills"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            9
+          ],
+          [
+            "TiltProof",
+            3
+          ],
+          [
+            "WardBot",
+            0
+          ],
+          [
+            "BaronThief",
+            12
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT SUM(kills) AS total_kills,",
+        "       ROUND(AVG(kills), 1) AS avg_kills",
+        "FROM match_stats;"
+      ],
+      "result": {
+        "columns": [
+          "total_kills",
+          "avg_kills"
+        ],
+        "rows": [
+          [
+            24,
+            6
+          ]
+        ]
+      }
+    },
+    "tip": "SUM and AVG only make sense on numbers."
+  },
+  {
+    "id": "agg-min-max",
+    "unit": "aggregates",
+    "title": "Extremes with MIN and MAX",
+    "body": [
+      "MIN and MAX return the smallest and largest value. They work on numbers, text (A→Z) and dates.",
+      "They give you the value only. To see WHICH row has it, sort instead: ORDER BY duration_min DESC LIMIT 1."
+    ],
+    "example": {
+      "table": {
+        "name": "matches",
+        "columns": [
+          "match_id",
+          "played_at",
+          "duration_min"
+        ],
+        "rows": [
+          [
+            101,
+            "2026-11-01",
+            31
+          ],
+          [
+            102,
+            "2026-11-01",
+            24
+          ],
+          [
+            103,
+            "2026-11-02",
+            38
+          ],
+          [
+            104,
+            "2026-11-03",
+            27
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT MIN(duration_min) AS shortest,",
+        "       MAX(duration_min) AS longest,",
+        "       MAX(played_at) AS latest_day",
+        "FROM matches;"
+      ],
+      "result": {
+        "columns": [
+          "shortest",
+          "longest",
+          "latest_day"
+        ],
+        "rows": [
+          [
+            24,
+            38,
+            "2026-11-03"
+          ]
+        ]
+      }
+    },
+    "tip": "Dates stored as YYYY-MM-DD sort correctly as text."
+  },
+  {
+    "id": "agg-filter",
+    "unit": "aggregates",
+    "title": "Filter, then aggregate",
+    "body": [
+      "WHERE runs before the aggregate, so it decides which rows get counted.",
+      "Analyst trick: in a 0/1 column like win, AVG(win) is the share of 1s. That's the win rate."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": [
+          "player",
+          "kills",
+          "win"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            9,
+            1
+          ],
+          [
+            "TiltProof",
+            3,
+            0
+          ],
+          [
+            "WardBot",
+            0,
+            1
+          ],
+          [
+            "BaronThief",
+            12,
+            1
+          ],
+          [
+            "MidOrFeed",
+            1,
+            0
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT COUNT(*) AS wins,",
+        "       SUM(kills) AS kills_in_wins",
+        "FROM match_stats",
+        "WHERE win = 1;"
+      ],
+      "result": {
+        "columns": [
+          "wins",
+          "kills_in_wins"
+        ],
+        "rows": [
+          [
+            3,
+            21
+          ]
+        ]
+      }
+    },
+    "tip": "Order so far: SELECT → FROM → WHERE → ORDER BY → LIMIT."
+  }
+]

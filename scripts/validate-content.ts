@@ -8,7 +8,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import initSqlJs from 'sql.js';
-import type { DataTable, Dataset, Lesson, Question, Unit } from '../src/content/types.ts';
+import { exampleTables, type DataTable, type Dataset, type Lesson, type Question, type Unit } from '../src/content/types.ts';
 import { fillBlank, isOrdered, referenceSql, runSql, sameExact, sameResult } from '../src/lib/sqlCore.ts';
 
 const ROOT = join(import.meta.dirname, '..', 'content');
@@ -54,7 +54,8 @@ for (const l of lessons) {
   else if (!units.find((u) => u.id === l.unit)!.concepts.includes(l.id)) err(at, `not listed in units.json concepts of ${l.unit}`);
   const words = [...l.body, l.tip ?? ''].join(' ').split(/\s+/).length;
   if (words > 110) err(at, `${words} words: keep lessons under ~60 seconds (≈110 words)`);
-  const got = run([l.example.table], l.example.sql);
+  if (!exampleTables(l).length) err(at, 'example needs "table" or "tables"');
+  const got = run(exampleTables(l), l.example.sql);
   if (got instanceof Error || !same(got, l.example.result)) err(at, `example result is wrong. SQLite says ${show(got)}`);
 }
 for (const u of units) for (const c of u.concepts) if (!lessonIds.has(c)) err(`unit ${u.id}`, `concept "${c}" has no lesson`);
@@ -113,9 +114,14 @@ for (const q of questions) {
     if (ref instanceof Error) err(at, `reference query fails: ${ref.message}`);
     else {
       if (ref.rows.length === 0) err(at, 'reference query returns no rows. Pick data that shows a result');
+      // The target table is shown to the learner: a header like "SUM(kills)" would give the answer away.
+      if (q.type === 'write') {
+        const leaky = ref.columns.filter((c) => !/^\w+$/.test(c));
+        if (leaky.length) err(at, `alias these result columns, their headers reveal the answer: ${leaky.join(', ')}`);
+      }
       // The blank must matter: common wrong guesses must not also pass.
       if (q.type === 'fill' && q.sql) {
-        for (const guess of ['', 'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'ASC', 'DESC', 'LIMIT', '= NULL', 'IS NOT NULL']) {
+        for (const guess of ['', 'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'ASC', 'DESC', 'LIMIT', '= NULL', 'IS NOT NULL', 'COUNT', 'SUM', 'AVG', 'MIN', 'MAX', 'GROUP BY', 'ORDER BY', 'HAVING', 'JOIN', 'LEFT JOIN', 'ON', 'IN', 'NOT', 'WITH', 'AS', 'ELSE', 'ROW_NUMBER', 'RANK', 'DENSE_RANK', 'LAG', 'LEAD', 'PARTITION BY']) {
           if (guess.toLowerCase() === q.blank?.toLowerCase()) continue;
           const g = run(tablesFor(q), [fillBlank(q.sql, guess)]);
           if (!(g instanceof Error) && g.columns.length && sameResult(g, ref, isOrdered(referenceSql(q))))

@@ -7,7 +7,8 @@ import { addDays, toDay } from '../engine/date';
 import { defaultProgress, normalizeProgress, type Progress, type Reward } from '../engine/progress';
 import { buyFreeze, deleteReward, redeem, upsertReward } from '../engine/shop';
 import { rollover } from '../engine/streak';
-import { pushAchievementToasts } from './ui';
+import { pushAchievementToasts, toast } from './ui';
+import { computeUnlocks } from '../engine/unlock';
 
 interface State {
   p: Progress;
@@ -57,7 +58,17 @@ export const useProgress = create<State>()(
       p: defaultProgress(content.units[0].id),
 
       startOfDay() {
-        const p = get().p;
+        let p = get().p;
+        // New units may have shipped since the last session: unlock them right away.
+        const u = computeUnlocks(content, p.cards, p.unlockedUnits, p.clearedUnits);
+        if (u.newlyUnlocked.length || u.newlyCleared.length) {
+          p = { ...p, unlockedUnits: u.unlocked, clearedUnits: u.cleared };
+          set({ p });
+          for (const id of u.newlyUnlocked) {
+            const unit = content.units.find((x) => x.id === id);
+            if (unit) toast({ icon: unit.icon, title: `Unit unlocked: ${unit.title}`, sub: unit.subtitle });
+          }
+        }
         const r = rollover(p.streak, toDay());
         if (r.streak === p.streak) return;
         let next: Progress = { ...p, streak: r.streak };

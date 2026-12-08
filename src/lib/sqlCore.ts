@@ -59,7 +59,15 @@ export function sameResult(got: DataTable, expected: DataTable, ordered: boolean
   return a.every((k, i) => k === b[i]);
 }
 
-export const isOrdered = (sql: string) => /\border\s+by\b/i.test(sql);
+/** Does the final result have a defined order? Only a top-level ORDER BY counts (not one inside OVER (...) or a subquery). */
+export function isOrdered(sql: string): boolean {
+  let flat = sql.replace(/'[^']*'/g, "''");
+  for (let prev = ''; prev !== flat; ) {
+    prev = flat;
+    flat = flat.replace(/\([^()]*\)/g, ' ');
+  }
+  return /\border\s+by\b/i.test(flat);
+}
 
 export const fillBlank = (lines: string[], answer: string) => lines.map((l) => l.replace('___', answer)).join('\n');
 

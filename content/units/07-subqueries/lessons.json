@@ -1,0 +1,204 @@
+[
+  {
+    "id": "sub-scalar",
+    "unit": "subqueries",
+    "title": "A query inside a query",
+    "body": [
+      "A subquery is a SELECT inside (parentheses). If it returns one value, you can use it like a number.",
+      "Classic: rows above average. The subquery finds the average, and the outer query compares each row to it."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": [
+          "player",
+          "kills"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            9
+          ],
+          [
+            "TiltProof",
+            3
+          ],
+          [
+            "JungleDiff",
+            5
+          ],
+          [
+            "BaronThief",
+            12
+          ],
+          [
+            "WardBot",
+            1
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT player, kills",
+        "FROM match_stats",
+        "WHERE kills > (SELECT AVG(kills) FROM match_stats)",
+        "ORDER BY kills DESC;"
+      ],
+      "result": {
+        "columns": [
+          "player",
+          "kills"
+        ],
+        "rows": [
+          [
+            "BaronThief",
+            12
+          ],
+          [
+            "Faker8",
+            9
+          ]
+        ]
+      }
+    },
+    "tip": "The average here is 6. The inner query runs first."
+  },
+  {
+    "id": "sub-in",
+    "unit": "subqueries",
+    "title": "Lists with IN (SELECT …)",
+    "body": [
+      "WHERE col IN (SELECT …) keeps rows whose value appears in the subquery's list.",
+      "NOT IN keeps the rest. Careful: if the list contains a NULL, NOT IN returns nothing."
+    ],
+    "example": {
+      "tables": [
+        {
+          "name": "players",
+          "columns": [
+            "player_id",
+            "summoner_name"
+          ],
+          "rows": [
+            [
+              1,
+              "Faker8"
+            ],
+            [
+              2,
+              "TiltProof"
+            ],
+            [
+              3,
+              "JungleDiff"
+            ],
+            [
+              4,
+              "MidOrFeed"
+            ]
+          ]
+        },
+        {
+          "name": "match_stats",
+          "columns": [
+            "player_id",
+            "win"
+          ],
+          "rows": [
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        }
+      ],
+      "sql": [
+        "SELECT summoner_name",
+        "FROM players",
+        "WHERE player_id IN (SELECT player_id FROM match_stats WHERE win = 1);"
+      ],
+      "result": {
+        "columns": [
+          "summoner_name"
+        ],
+        "rows": [
+          [
+            "Faker8"
+          ],
+          [
+            "JungleDiff"
+          ]
+        ]
+      }
+    },
+    "tip": "The subquery must return exactly one column."
+  },
+  {
+    "id": "sub-from",
+    "unit": "subqueries",
+    "title": "Subqueries in FROM",
+    "body": [
+      "A subquery in FROM acts like a temporary table. Give it an alias, like totals.",
+      "That lets you aggregate twice, e.g. the average of each player's TOTAL kills."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": [
+          "player",
+          "kills"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            9
+          ],
+          [
+            "TiltProof",
+            3
+          ],
+          [
+            "Faker8",
+            14
+          ],
+          [
+            "TiltProof",
+            2
+          ],
+          [
+            "JungleDiff",
+            11
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT AVG(total) AS avg_total",
+        "FROM (SELECT player, SUM(kills) AS total",
+        "      FROM match_stats",
+        "      GROUP BY player) AS totals;"
+      ],
+      "result": {
+        "columns": [
+          "avg_total"
+        ],
+        "rows": [
+          [
+            13
+          ]
+        ]
+      }
+    },
+    "tip": "Totals are 23, 5 and 11, so the average is 13."
+  }
+]

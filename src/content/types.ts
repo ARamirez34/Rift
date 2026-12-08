@@ -50,12 +50,16 @@ export interface Question {
   explanation: string;
 }
 
+/** Input tables of a lesson example. */
+export const exampleTables = (l: Lesson): DataTable[] => l.example.tables ?? (l.example.table ? [l.example.table] : []);
+
 export interface Lesson {
   id: string;
   unit: string;
   title: string;
   body: string[];
-  example: { table: DataTable; sql: string[]; result: DataTable };
+  /** `table` for one input table, `tables` when the example needs several (JOINs). */
+  example: { table?: DataTable; tables?: DataTable[]; sql: string[]; result: DataTable };
   tip?: string;
 }
 

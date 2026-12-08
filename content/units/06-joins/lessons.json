@@ -1,0 +1,452 @@
+[
+  {
+    "id": "join-inner",
+    "unit": "joins",
+    "title": "Combine tables with JOIN",
+    "body": [
+      "Data is split across tables: match_stats only stores player_id. JOIN brings in the name from players.",
+      "ON says how rows match, usually by an id. JOIN (also written INNER JOIN) keeps only rows that match on both sides."
+    ],
+    "example": {
+      "tables": [
+        {
+          "name": "players",
+          "columns": [
+            "player_id",
+            "summoner_name"
+          ],
+          "rows": [
+            [
+              1,
+              "Faker8"
+            ],
+            [
+              2,
+              "TiltProof"
+            ],
+            [
+              4,
+              "MidOrFeed"
+            ]
+          ]
+        },
+        {
+          "name": "match_stats",
+          "columns": [
+            "player_id",
+            "kills"
+          ],
+          "rows": [
+            [
+              1,
+              9
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              1,
+              14
+            ],
+            [
+              3,
+              5
+            ]
+          ]
+        }
+      ],
+      "sql": [
+        "SELECT players.summoner_name, match_stats.kills",
+        "FROM match_stats",
+        "JOIN players ON players.player_id = match_stats.player_id",
+        "ORDER BY match_stats.kills DESC;"
+      ],
+      "result": {
+        "columns": [
+          "summoner_name",
+          "kills"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            14
+          ],
+          [
+            "Faker8",
+            9
+          ],
+          [
+            "TiltProof",
+            3
+          ]
+        ]
+      }
+    },
+    "tip": "MidOrFeed has no games and player 3 has no name, so both drop out."
+  },
+  {
+    "id": "join-alias",
+    "unit": "joins",
+    "title": "Aliases & chained joins",
+    "body": [
+      "Give tables short aliases: FROM match_stats s JOIN players p. Then write p.summoner_name.",
+      "When both tables have a column (like player_id), you must say which one: s.player_id or p.player_id.",
+      "Add another JOIN line to bring in a third table."
+    ],
+    "example": {
+      "tables": [
+        {
+          "name": "players",
+          "columns": [
+            "player_id",
+            "summoner_name"
+          ],
+          "rows": [
+            [
+              1,
+              "Faker8"
+            ],
+            [
+              2,
+              "TiltProof"
+            ],
+            [
+              3,
+              "JungleDiff"
+            ],
+            [
+              4,
+              "MidOrFeed"
+            ]
+          ]
+        },
+        {
+          "name": "match_stats",
+          "columns": [
+            "match_id",
+            "player_id",
+            "champion_id",
+            "kills",
+            "win"
+          ],
+          "rows": [
+            [
+              101,
+              1,
+              1,
+              9,
+              1
+            ],
+            [
+              101,
+              2,
+              3,
+              3,
+              0
+            ],
+            [
+              102,
+              3,
+              4,
+              5,
+              1
+            ],
+            [
+              103,
+              1,
+              6,
+              14,
+              1
+            ],
+            [
+              103,
+              2,
+              3,
+              2,
+              0
+            ],
+            [
+              104,
+              3,
+              4,
+              6,
+              0
+            ]
+          ]
+        },
+        {
+          "name": "champions",
+          "columns": [
+            "champion_id",
+            "name"
+          ],
+          "rows": [
+            [
+              1,
+              "Ahri"
+            ],
+            [
+              3,
+              "Jinx"
+            ],
+            [
+              4,
+              "Lee Sin"
+            ],
+            [
+              6,
+              "Yasuo"
+            ],
+            [
+              7,
+              "Lux"
+            ]
+          ]
+        }
+      ],
+      "sql": [
+        "SELECT p.summoner_name, c.name AS champion",
+        "FROM match_stats s",
+        "JOIN players p ON p.player_id = s.player_id",
+        "JOIN champions c ON c.champion_id = s.champion_id",
+        "WHERE s.match_id = 101;"
+      ],
+      "result": {
+        "columns": [
+          "summoner_name",
+          "champion"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            "Ahri"
+          ],
+          [
+            "TiltProof",
+            "Jinx"
+          ]
+        ]
+      }
+    },
+    "tip": "Aliases are just nicknames. Pick short, obvious ones."
+  },
+  {
+    "id": "join-left",
+    "unit": "joins",
+    "title": "Keep everything with LEFT JOIN",
+    "body": [
+      "LEFT JOIN keeps every row from the left (first) table, even without a match. The missing columns become NULL.",
+      "Find rows with no match: LEFT JOIN, then WHERE right_table.id IS NULL.",
+      "COALESCE(x, 0) swaps a NULL for 0."
+    ],
+    "example": {
+      "tables": [
+        {
+          "name": "players",
+          "columns": [
+            "player_id",
+            "summoner_name"
+          ],
+          "rows": [
+            [
+              1,
+              "Faker8"
+            ],
+            [
+              2,
+              "TiltProof"
+            ],
+            [
+              4,
+              "MidOrFeed"
+            ]
+          ]
+        },
+        {
+          "name": "match_stats",
+          "columns": [
+            "player_id",
+            "kills"
+          ],
+          "rows": [
+            [
+              1,
+              9
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              1,
+              14
+            ],
+            [
+              3,
+              5
+            ]
+          ]
+        }
+      ],
+      "sql": [
+        "SELECT p.summoner_name, s.kills",
+        "FROM players p",
+        "LEFT JOIN match_stats s ON s.player_id = p.player_id",
+        "ORDER BY p.player_id, s.kills;"
+      ],
+      "result": {
+        "columns": [
+          "summoner_name",
+          "kills"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            9
+          ],
+          [
+            "Faker8",
+            14
+          ],
+          [
+            "TiltProof",
+            3
+          ],
+          [
+            "MidOrFeed",
+            null
+          ]
+        ]
+      }
+    },
+    "tip": "\"Which customers never ordered?\" is this exact pattern."
+  },
+  {
+    "id": "join-agg",
+    "unit": "joins",
+    "title": "JOIN + GROUP BY",
+    "body": [
+      "Join first, then group by the name to get stats per player or per champion instead of per id.",
+      "This combo (JOIN, GROUP BY, ORDER BY) answers most real business questions."
+    ],
+    "example": {
+      "tables": [
+        {
+          "name": "match_stats",
+          "columns": [
+            "match_id",
+            "player_id",
+            "champion_id",
+            "kills",
+            "win"
+          ],
+          "rows": [
+            [
+              101,
+              1,
+              1,
+              9,
+              1
+            ],
+            [
+              101,
+              2,
+              3,
+              3,
+              0
+            ],
+            [
+              102,
+              3,
+              4,
+              5,
+              1
+            ],
+            [
+              103,
+              1,
+              6,
+              14,
+              1
+            ],
+            [
+              103,
+              2,
+              3,
+              2,
+              0
+            ],
+            [
+              104,
+              3,
+              4,
+              6,
+              0
+            ]
+          ]
+        },
+        {
+          "name": "champions",
+          "columns": [
+            "champion_id",
+            "name"
+          ],
+          "rows": [
+            [
+              1,
+              "Ahri"
+            ],
+            [
+              3,
+              "Jinx"
+            ],
+            [
+              4,
+              "Lee Sin"
+            ],
+            [
+              6,
+              "Yasuo"
+            ],
+            [
+              7,
+              "Lux"
+            ]
+          ]
+        }
+      ],
+      "sql": [
+        "SELECT c.name, COUNT(*) AS picks",
+        "FROM match_stats s",
+        "JOIN champions c ON c.champion_id = s.champion_id",
+        "GROUP BY c.name",
+        "ORDER BY picks DESC, c.name;"
+      ],
+      "result": {
+        "columns": [
+          "name",
+          "picks"
+        ],
+        "rows": [
+          [
+            "Jinx",
+            2
+          ],
+          [
+            "Lee Sin",
+            2
+          ],
+          [
+            "Ahri",
+            1
+          ],
+          [
+            "Yasuo",
+            1
+          ]
+        ]
+      }
+    }
+  }
+]

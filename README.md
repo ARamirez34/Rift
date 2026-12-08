@@ -73,10 +73,19 @@ Without the database the app works exactly as before, local-only. The server sto
 
 ## Curriculum
 
-1. SELECT & FROM ✅ 2. WHERE ✅ 3. ORDER BY & LIMIT ✅ 4. Aggregates 5. GROUP BY & HAVING
-6. JOINs 7. Subqueries 8. CTEs 9. Window functions
+9 units · 32 lessons · 156 questions (60 typed), all checked against SQLite:
 
-Units 4–9 appear on the map as "coming soon".
+| # | Unit | Covers |
+|---|---|---|
+| 1 | SELECT & FROM | columns, aliases, DISTINCT |
+| 2 | WHERE | comparisons, AND/OR, IN/BETWEEN, LIKE, NULL |
+| 3 | ORDER BY & LIMIT | sorting, tie-breakers, top-N |
+| 4 | Aggregates | COUNT, SUM, AVG, MIN, MAX, win-rate with AVG |
+| 5 | GROUP BY & HAVING | per-group stats, HAVING, CASE WHEN |
+| 6 | JOINs | INNER, aliases, 3-table joins, LEFT JOIN, anti-joins, COUNT pitfalls |
+| 7 | Subqueries | scalar, IN / NOT IN (and the NULL trap), subqueries in FROM |
+| 8 | CTEs | WITH, chained steps, comparing a group with the overall number |
+| 9 | Window functions | ROW_NUMBER / RANK / DENSE_RANK, PARTITION BY, top-N per group, running totals, LAG / LEAD |
 
 ## Adding questions
 
@@ -100,7 +109,7 @@ Questions live in `content/units/<unit>/questions.json`. SQL is written as an ar
 }
 ```
 
-Typed types: `"write"` (`solution` = reference query; the learner must produce the same result) and
+Typed types: `"write"` (`solution` = reference query; the learner must produce the same result; alias computed columns so the target table doesn't reveal the answer) and
 `"fill"` (`sql` contains `___`, `blank` = the expected text; graded by running the filled query).
 Other types: `"mcq"` (choices with `text` or `sql`, optional `expect` result to verify) and `"bug"`
 (`answer` = broken line index, `fix` = corrected line, `"bugKind": "logic"` if the query runs but is wrong).

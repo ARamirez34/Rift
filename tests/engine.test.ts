@@ -194,6 +194,31 @@ describe('applying a session', () => {
   });
 });
 
+describe('full curriculum', () => {
+  it('has all 9 units live, each with lessons and typed questions', () => {
+    expect(content.units.filter((u) => !u.comingSoon)).toHaveLength(9);
+    for (const u of content.units) {
+      const qs = content.questionsByUnit[u.id] ?? [];
+      expect(qs.length, u.id).toBeGreaterThanOrEqual(12);
+      expect(qs.filter((q) => q.type === 'write' || q.type === 'fill').length, u.id).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it('a unit cleared while the next was "coming soon" unlocks the next once it ships', () => {
+    const p = defaultProgress();
+    const u = computeUnlocks(content, p.cards, ['select', 'where', 'order-limit'], ['select', 'where', 'order-limit']);
+    expect(u.newlyUnlocked).toEqual(['aggregates']);
+  });
+
+  it('a strong player works through every unit', () => {
+    let p = defaultProgress();
+    for (let d = 0; d < 400 && !p.unlockedUnits.includes('window'); d++) {
+      for (let s = 0; s < 3; s++) p = playPerfect(p, addDays(T, d)).progress;
+    }
+    expect(p.unlockedUnits).toContain('window');
+  });
+});
+
 describe('shop', () => {
   it('spending lowers spendable XP only', () => {
     const p = { ...defaultProgress(), xp: { lifetime: 500, spendable: 500 } };

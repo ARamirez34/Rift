@@ -1,0 +1,296 @@
+[
+  {
+    "id": "group-basic",
+    "unit": "group-by",
+    "title": "Stats per group with GROUP BY",
+    "body": [
+      "GROUP BY splits rows into groups, then each aggregate runs once per group: one result row per group.",
+      "Every column you SELECT must either be in GROUP BY or be inside an aggregate."
+    ],
+    "example": {
+      "table": {
+        "name": "champions",
+        "columns": [
+          "name",
+          "role"
+        ],
+        "rows": [
+          [
+            "Ahri",
+            "Mid"
+          ],
+          [
+            "Garen",
+            "Top"
+          ],
+          [
+            "Lux",
+            "Mid"
+          ],
+          [
+            "Darius",
+            "Top"
+          ],
+          [
+            "Thresh",
+            "Support"
+          ],
+          [
+            "Yasuo",
+            "Mid"
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT role, COUNT(*) AS champs",
+        "FROM champions",
+        "GROUP BY role",
+        "ORDER BY role;"
+      ],
+      "result": {
+        "columns": [
+          "role",
+          "champs"
+        ],
+        "rows": [
+          [
+            "Mid",
+            3
+          ],
+          [
+            "Support",
+            1
+          ],
+          [
+            "Top",
+            2
+          ]
+        ]
+      }
+    },
+    "tip": "This is the most-used pattern in data analysis: \"X per Y\"."
+  },
+  {
+    "id": "group-multi",
+    "unit": "group-by",
+    "title": "Several groups, several stats",
+    "body": [
+      "GROUP BY player, mode gives one row per combination of player and mode.",
+      "You can compute many aggregates at once: COUNT, SUM and AVG side by side."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": [
+          "player",
+          "mode",
+          "kills"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            "Ranked",
+            9
+          ],
+          [
+            "Faker8",
+            "ARAM",
+            14
+          ],
+          [
+            "Faker8",
+            "Ranked",
+            11
+          ],
+          [
+            "WardBot",
+            "Ranked",
+            0
+          ],
+          [
+            "WardBot",
+            "ARAM",
+            1
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT player, mode,",
+        "       COUNT(*) AS games, SUM(kills) AS kills",
+        "FROM match_stats",
+        "GROUP BY player, mode",
+        "ORDER BY player, mode;"
+      ],
+      "result": {
+        "columns": [
+          "player",
+          "mode",
+          "games",
+          "kills"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            "ARAM",
+            1,
+            14
+          ],
+          [
+            "Faker8",
+            "Ranked",
+            2,
+            20
+          ],
+          [
+            "WardBot",
+            "ARAM",
+            1,
+            1
+          ],
+          [
+            "WardBot",
+            "Ranked",
+            1,
+            0
+          ]
+        ]
+      }
+    },
+    "tip": "GROUP BY comes after WHERE and before ORDER BY."
+  },
+  {
+    "id": "having",
+    "unit": "group-by",
+    "title": "Filter groups with HAVING",
+    "body": [
+      "WHERE filters rows before grouping. HAVING filters groups after the aggregates are computed.",
+      "So \"roles with at least 2 champions\" needs HAVING COUNT(*) >= 2. WHERE can't see COUNT."
+    ],
+    "example": {
+      "table": {
+        "name": "champions",
+        "columns": [
+          "name",
+          "role"
+        ],
+        "rows": [
+          [
+            "Ahri",
+            "Mid"
+          ],
+          [
+            "Garen",
+            "Top"
+          ],
+          [
+            "Lux",
+            "Mid"
+          ],
+          [
+            "Darius",
+            "Top"
+          ],
+          [
+            "Thresh",
+            "Support"
+          ],
+          [
+            "Yasuo",
+            "Mid"
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT role, COUNT(*) AS champs",
+        "FROM champions",
+        "GROUP BY role",
+        "HAVING COUNT(*) >= 2",
+        "ORDER BY role;"
+      ],
+      "result": {
+        "columns": [
+          "role",
+          "champs"
+        ],
+        "rows": [
+          [
+            "Mid",
+            3
+          ],
+          [
+            "Top",
+            2
+          ]
+        ]
+      }
+    },
+    "tip": "Full order: SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT."
+  },
+  {
+    "id": "case-when",
+    "unit": "group-by",
+    "title": "IF/ELSE in SQL: CASE WHEN",
+    "body": [
+      "CASE WHEN condition THEN value ELSE other END builds a new value row by row, like an IF.",
+      "Inside SUM it counts rows that match: SUM(CASE WHEN win = 1 THEN 1 ELSE 0 END)."
+    ],
+    "example": {
+      "table": {
+        "name": "players",
+        "columns": [
+          "summoner_name",
+          "level"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            612
+          ],
+          [
+            "TiltProof",
+            187
+          ],
+          [
+            "WardBot",
+            410
+          ],
+          [
+            "ADCarry",
+            42
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT summoner_name,",
+        "       CASE WHEN level >= 300 THEN 'Veteran'",
+        "            ELSE 'Rookie' END AS tier",
+        "FROM players;"
+      ],
+      "result": {
+        "columns": [
+          "summoner_name",
+          "tier"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            "Veteran"
+          ],
+          [
+            "TiltProof",
+            "Rookie"
+          ],
+          [
+            "WardBot",
+            "Veteran"
+          ],
+          [
+            "ADCarry",
+            "Rookie"
+          ]
+        ]
+      }
+    },
+    "tip": "Add more WHEN lines for more buckets. The first match wins."
+  }
+]

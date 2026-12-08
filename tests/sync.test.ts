@@ -244,3 +244,13 @@ describe('sync client (two devices)', () => {
     expect(pickWinner(a, a)).toBe('remote');
   });
 });
+
+describe('isOrdered', () => {
+  it('only counts a top-level ORDER BY', async () => {
+    const { isOrdered } = await import('../src/lib/sqlCore');
+    expect(isOrdered('SELECT a FROM t ORDER BY a')).toBe(true);
+    expect(isOrdered('SELECT RANK() OVER (ORDER BY a) FROM t')).toBe(false);
+    expect(isOrdered('WITH x AS (SELECT a FROM t ORDER BY a) SELECT * FROM x')).toBe(false);
+    expect(isOrdered("SELECT 'order by' FROM t")).toBe(false);
+  });
+});

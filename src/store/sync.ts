@@ -6,7 +6,10 @@ import { useProgress } from './progress';
 /** App-wide sync instance, wired to the progress store and the PIN lock. */
 export const sync = createSync({
   getProgress: () => useProgress.getState().p,
-  applyRemote: (p) => useProgress.getState().replaceProgress(p),
+  applyRemote: (p) => {
+    useProgress.getState().replaceProgress(p);
+    useProgress.getState().startOfDay();
+  },
   applyLock(rec) {
     // A device with the lock turned off keeps it off; otherwise follow the account PIN.
     if (localStorage.getItem('rift.lockDisabled') === '1') return;

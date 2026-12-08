@@ -1,0 +1,258 @@
+[
+  {
+    "id": "cte-basic",
+    "unit": "ctes",
+    "title": "Name your steps with WITH",
+    "body": [
+      "WITH name AS (query) defines a CTE: a named subquery at the top. Then use it like a table.",
+      "Same result as a FROM-subquery, but it reads top to bottom, like steps in a recipe."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": [
+          "player",
+          "kills",
+          "win"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            9,
+            1
+          ],
+          [
+            "TiltProof",
+            3,
+            0
+          ],
+          [
+            "Faker8",
+            14,
+            1
+          ],
+          [
+            "TiltProof",
+            2,
+            0
+          ],
+          [
+            "JungleDiff",
+            11,
+            1
+          ],
+          [
+            "JungleDiff",
+            6,
+            0
+          ],
+          [
+            "WardBot",
+            1,
+            1
+          ]
+        ]
+      },
+      "sql": [
+        "WITH totals AS (",
+        "  SELECT player, SUM(kills) AS kills",
+        "  FROM match_stats",
+        "  GROUP BY player",
+        ")",
+        "SELECT player, kills",
+        "FROM totals",
+        "WHERE kills >= 10",
+        "ORDER BY kills DESC;"
+      ],
+      "result": {
+        "columns": [
+          "player",
+          "kills"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            23
+          ],
+          [
+            "JungleDiff",
+            17
+          ]
+        ]
+      }
+    },
+    "tip": "CTE = Common Table Expression. Analysts use them constantly."
+  },
+  {
+    "id": "cte-chain",
+    "unit": "ctes",
+    "title": "Chain several CTEs",
+    "body": [
+      "Separate CTEs with commas. Each one can use the ones defined before it.",
+      "Build an analysis in steps: filter, aggregate, then rank or compare."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": [
+          "player",
+          "kills",
+          "win"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            9,
+            1
+          ],
+          [
+            "TiltProof",
+            3,
+            0
+          ],
+          [
+            "Faker8",
+            14,
+            1
+          ],
+          [
+            "TiltProof",
+            2,
+            0
+          ],
+          [
+            "JungleDiff",
+            11,
+            1
+          ],
+          [
+            "JungleDiff",
+            6,
+            0
+          ],
+          [
+            "WardBot",
+            1,
+            1
+          ]
+        ]
+      },
+      "sql": [
+        "WITH wins AS (",
+        "  SELECT player, kills FROM match_stats WHERE win = 1",
+        "),",
+        "win_totals AS (",
+        "  SELECT player, COUNT(*) AS wins, SUM(kills) AS kills",
+        "  FROM wins GROUP BY player",
+        ")",
+        "SELECT * FROM win_totals ORDER BY wins DESC, player;"
+      ],
+      "result": {
+        "columns": [
+          "player",
+          "wins",
+          "kills"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            2,
+            23
+          ],
+          [
+            "JungleDiff",
+            1,
+            11
+          ],
+          [
+            "WardBot",
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    "tip": "Only one WITH at the very top. The rest are just commas."
+  },
+  {
+    "id": "cte-compare",
+    "unit": "ctes",
+    "title": "Compare to the overall",
+    "body": [
+      "A common analysis: compare each group to the overall number.",
+      "One CTE computes per-player stats, another the overall average, and CROSS JOIN puts that single overall row next to every player."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": [
+          "player",
+          "kills",
+          "win"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            9,
+            1
+          ],
+          [
+            "TiltProof",
+            3,
+            0
+          ],
+          [
+            "Faker8",
+            14,
+            1
+          ],
+          [
+            "TiltProof",
+            2,
+            0
+          ],
+          [
+            "JungleDiff",
+            11,
+            1
+          ],
+          [
+            "JungleDiff",
+            6,
+            0
+          ],
+          [
+            "WardBot",
+            1,
+            1
+          ]
+        ]
+      },
+      "sql": [
+        "WITH per_player AS (",
+        "  SELECT player, AVG(kills) AS avg_kills",
+        "  FROM match_stats GROUP BY player",
+        "),",
+        "overall AS (SELECT AVG(kills) AS avg_kills FROM match_stats)",
+        "SELECT p.player",
+        "FROM per_player p CROSS JOIN overall o",
+        "WHERE p.avg_kills > o.avg_kills",
+        "ORDER BY p.player;"
+      ],
+      "result": {
+        "columns": [
+          "player"
+        ],
+        "rows": [
+          [
+            "Faker8"
+          ],
+          [
+            "JungleDiff"
+          ]
+        ]
+      }
+    },
+    "tip": "The overall average is about 6.6."
+  }
+]

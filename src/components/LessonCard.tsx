@@ -1,4 +1,4 @@
-import type { Lesson } from '../content/types';
+import { exampleTables, type Lesson } from '../content/types';
 import { ResultTable } from './ResultTable';
 import { SqlBlock } from './SqlBlock';
 
@@ -13,7 +13,9 @@ export function LessonCard({ lesson, fresh }: { lesson: Lesson; fresh?: boolean 
         </p>
       ))}
       <div className="lesson-example">
-        <ResultTable table={lesson.example.table} />
+        {exampleTables(lesson).map((t, i) => (
+          <ResultTable key={i} table={t} />
+        ))}
         <SqlBlock lines={lesson.example.sql} />
         <div className="lesson-arrow" aria-hidden>
           ↓ result

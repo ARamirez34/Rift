@@ -1,0 +1,319 @@
+[
+  {
+    "id": "win-rank",
+    "unit": "window",
+    "title": "Number rows with ROW_NUMBER & RANK",
+    "body": [
+      "Window functions add a value to each row without collapsing rows like GROUP BY does.",
+      "ROW_NUMBER() OVER (ORDER BY kills DESC) numbers the rows 1, 2, 3…",
+      "RANK() gives ties the same number and skips the next one (1, 2, 2, 4). DENSE_RANK() doesn't skip (1, 2, 2, 3)."
+    ],
+    "example": {
+      "table": {
+        "name": "match_stats",
+        "columns": [
+          "player",
+          "kills"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            14
+          ],
+          [
+            "TiltProof",
+            3
+          ],
+          [
+            "JungleDiff",
+            9
+          ],
+          [
+            "BaronThief",
+            9
+          ],
+          [
+            "WardBot",
+            1
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT player, kills,",
+        "       RANK() OVER (ORDER BY kills DESC) AS rnk,",
+        "       DENSE_RANK() OVER (ORDER BY kills DESC) AS dense",
+        "FROM match_stats",
+        "ORDER BY kills DESC, player;"
+      ],
+      "result": {
+        "columns": [
+          "player",
+          "kills",
+          "rnk",
+          "dense"
+        ],
+        "rows": [
+          [
+            "Faker8",
+            14,
+            1,
+            1
+          ],
+          [
+            "BaronThief",
+            9,
+            2,
+            2
+          ],
+          [
+            "JungleDiff",
+            9,
+            2,
+            2
+          ],
+          [
+            "TiltProof",
+            3,
+            4,
+            3
+          ],
+          [
+            "WardBot",
+            1,
+            5,
+            4
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "win-partition",
+    "unit": "window",
+    "title": "Per group with PARTITION BY",
+    "body": [
+      "PARTITION BY restarts the numbering for each group, like GROUP BY but keeping every row.",
+      "Top-N per group: number rows per group in a CTE, then keep rn <= N."
+    ],
+    "example": {
+      "table": {
+        "name": "champions",
+        "columns": [
+          "name",
+          "role",
+          "difficulty"
+        ],
+        "rows": [
+          [
+            "Ahri",
+            "Mid",
+            2
+          ],
+          [
+            "Yasuo",
+            "Mid",
+            3
+          ],
+          [
+            "Lux",
+            "Mid",
+            1
+          ],
+          [
+            "Garen",
+            "Top",
+            1
+          ],
+          [
+            "Darius",
+            "Top",
+            2
+          ],
+          [
+            "Thresh",
+            "Support",
+            3
+          ],
+          [
+            "Leona",
+            "Support",
+            1
+          ]
+        ]
+      },
+      "sql": [
+        "WITH ranked AS (",
+        "  SELECT name, role,",
+        "    ROW_NUMBER() OVER (PARTITION BY role ORDER BY difficulty DESC) AS rn",
+        "  FROM champions",
+        ")",
+        "SELECT role, name FROM ranked WHERE rn = 1 ORDER BY role;"
+      ],
+      "result": {
+        "columns": [
+          "role",
+          "name"
+        ],
+        "rows": [
+          [
+            "Mid",
+            "Yasuo"
+          ],
+          [
+            "Support",
+            "Thresh"
+          ],
+          [
+            "Top",
+            "Darius"
+          ]
+        ]
+      }
+    },
+    "tip": "\"Best X per Y\" is a top interview question."
+  },
+  {
+    "id": "win-running",
+    "unit": "window",
+    "title": "Running totals",
+    "body": [
+      "SUM(kills) OVER (ORDER BY day) adds up as it goes, giving a running total.",
+      "Empty parentheses, OVER (), use the whole table: AVG(kills) OVER () puts the overall average on every row."
+    ],
+    "example": {
+      "table": {
+        "name": "daily",
+        "columns": [
+          "day",
+          "kills"
+        ],
+        "rows": [
+          [
+            "2026-11-01",
+            9
+          ],
+          [
+            "2026-11-02",
+            5
+          ],
+          [
+            "2026-11-03",
+            12
+          ],
+          [
+            "2026-11-04",
+            2
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT day, kills,",
+        "       SUM(kills) OVER (ORDER BY day) AS running",
+        "FROM daily",
+        "ORDER BY day;"
+      ],
+      "result": {
+        "columns": [
+          "day",
+          "kills",
+          "running"
+        ],
+        "rows": [
+          [
+            "2026-11-01",
+            9,
+            9
+          ],
+          [
+            "2026-11-02",
+            5,
+            14
+          ],
+          [
+            "2026-11-03",
+            12,
+            26
+          ],
+          [
+            "2026-11-04",
+            2,
+            28
+          ]
+        ]
+      }
+    },
+    "tip": "Running totals show up in every finance and growth dashboard."
+  },
+  {
+    "id": "win-lag",
+    "unit": "window",
+    "title": "Look back with LAG and LEAD",
+    "body": [
+      "LAG(x) takes the value from the previous row and LEAD(x) from the next, in the window's ORDER BY.",
+      "Change over time: kills - LAG(kills) OVER (ORDER BY day). The first row has no previous value, so it gets NULL."
+    ],
+    "example": {
+      "table": {
+        "name": "daily",
+        "columns": [
+          "day",
+          "kills"
+        ],
+        "rows": [
+          [
+            "2026-11-01",
+            9
+          ],
+          [
+            "2026-11-02",
+            5
+          ],
+          [
+            "2026-11-03",
+            12
+          ],
+          [
+            "2026-11-04",
+            2
+          ]
+        ]
+      },
+      "sql": [
+        "SELECT day, kills,",
+        "       kills - LAG(kills) OVER (ORDER BY day) AS change",
+        "FROM daily",
+        "ORDER BY day;"
+      ],
+      "result": {
+        "columns": [
+          "day",
+          "kills",
+          "change"
+        ],
+        "rows": [
+          [
+            "2026-11-01",
+            9,
+            null
+          ],
+          [
+            "2026-11-02",
+            5,
+            -4
+          ],
+          [
+            "2026-11-03",
+            12,
+            7
+          ],
+          [
+            "2026-11-04",
+            2,
+            -10
+          ]
+        ]
+      }
+    },
+    "tip": "\"Month-over-month growth\" is exactly this."
+  }
+]

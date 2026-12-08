@@ -117,7 +117,7 @@ export function Home({ onGo, onStart }: { onGo: (s: ScreenId) => void; onStart: 
               <small>
                 {current
                   ? `Unit ${current.unit.order} · ${current.unit.title} · ${Math.round(current.clearProgress * 100)}%`
-                  : 'All available units cleared. More coming soon!'}
+                  : 'Every unit cleared. Keep your reviews going! 🏆'}
               </small>
             </span>
             <span className="tile-arrow">›</span>
